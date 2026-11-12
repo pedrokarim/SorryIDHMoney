@@ -20,6 +20,12 @@ const DEFAULTS = {
   enableAdkami: true,
   enableAdn: true,
   enableGumgum: true,
+  enablePlayerSkipOpening: true,
+  playerSkipSeconds: 85,
+  enablePlayerNextEpisode: true,
+  playerNextThreshold: 95,
+  playerAutoNext: true,
+  playerAutoNextDelay: 10,
   enableTwitchRewards: true,
   enableYoutubeShortsAutoscroll: false,
   youtubeShortsReplayCount: 0,
@@ -59,6 +65,9 @@ const SIMPLE_SWITCHES = {
   'enable-adkami': 'enableAdkami',
   'enable-adn': 'enableAdn',
   'enable-gumgum': 'enableGumgum',
+  'enable-player-skip-opening': 'enablePlayerSkipOpening',
+  'enable-player-next-episode': 'enablePlayerNextEpisode',
+  'player-auto-next': 'playerAutoNext',
   'enable-yt-smooth-playback': 'enableYoutubeSmoothPlayback',
   'enable-avb-reddit': 'enableAvbReddit',
   'enable-avb-aliexpress': 'enableAvbAliexpress',
@@ -123,6 +132,9 @@ chrome.storage.sync.get(DEFAULTS, (items) => {
   $('enable-yt-shorts-autoscroll').checked = items.enableYoutubeShortsAutoscroll;
   $('yt-shorts-replay-count').value = items.youtubeShortsReplayCount;
   $('yt-shorts-scroll-delay').value = items.youtubeShortsScrollDelay;
+
+  for (const [id, [key]] of Object.entries(PLAYER_NUMBERS)) $(id).value = items[key];
+  reflectPlayerSwitches();
 
   $('enable-age-verif-bypass').checked = items.enableAgeVerifBypass;
   reflectAvbMaster();
@@ -207,6 +219,40 @@ function bindClampedNumber(id, key, min, max) {
 
 bindClampedNumber('yt-shorts-replay-count', 'youtubeShortsReplayCount', 0, 50);
 bindClampedNumber('yt-shorts-scroll-delay', 'youtubeShortsScrollDelay', 0, 10000);
+
+/* ── Lecteur vidéo ───────────────────────────────────────────────────────
+ *
+ * Le compagnon de lecteur écoute storage.onChanged : rien à prévenir.
+ */
+
+/** Champ numérique → [clé de réglage, minimum, maximum]. */
+const PLAYER_NUMBERS = {
+  'player-skip-seconds': ['playerSkipSeconds', 10, 300],
+  'player-next-threshold': ['playerNextThreshold', 10, 600],
+  'player-auto-next-delay': ['playerAutoNextDelay', 3, 60],
+};
+
+for (const [id, [key, min, max]] of Object.entries(PLAYER_NUMBERS)) {
+  $(id).addEventListener('change', (e) => {
+    const value = Math.max(min, Math.min(max, parseInt(e.target.value, 10) || DEFAULTS[key]));
+    e.target.value = value;
+    chrome.storage.sync.set({ [key]: value });
+  });
+}
+
+/** Les réglages d'une option coupée sont grisés. */
+function reflectPlayerSwitches() {
+  const skip = $('enable-player-skip-opening').checked;
+  const next = $('enable-player-next-episode').checked;
+  setRowDisabled($('player-skip-seconds'), !skip);
+  setRowDisabled($('player-next-threshold'), !next);
+  setRowDisabled($('player-auto-next'), !next);
+  setRowDisabled($('player-auto-next-delay'), !next || !$('player-auto-next').checked);
+}
+
+for (const id of ['enable-player-skip-opening', 'enable-player-next-episode', 'player-auto-next']) {
+  $(id).addEventListener('change', reflectPlayerSwitches);
+}
 
 /* ── Vérification d'âge ──────────────────────────────────────────────────
  *

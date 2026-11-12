@@ -107,6 +107,54 @@
       </div>
     </details>
 
+    <!-- Lecteur vidéo -->
+    <details class="group" data-group="player">
+      <summary>
+        <span class="group-icon"><i data-icon="play"></i></span>
+        <span class="group-text">
+          <span class="group-title">Lecteur vidéo</span>
+          <span class="group-desc">Passer l’opening, enchaîner les épisodes</span>
+        </span>
+        <i data-icon="chevron-right" class="chevron"></i>
+      </summary>
+      <div class="group-body rows">
+        <label class="row">
+          <span class="row-text">
+            <span class="row-label">Bouton « Passer l’opening »</span>
+            <span class="row-desc">Pendant les 6 premières minutes de l’épisode</span>
+          </span>
+          <span class="switch"><input type="checkbox" id="enable-player-skip-opening"><span class="track"></span></span>
+        </label>
+        <label class="row sub" for="player-skip-seconds">
+          <span class="row-text"><span class="row-label wrap">Saut (secondes)</span></span>
+          <input type="number" class="input input-num" id="player-skip-seconds" min="10" max="300" step="5">
+        </label>
+        <label class="row">
+          <span class="row-text">
+            <span class="row-label">Carte « Épisode suivant »</span>
+            <span class="row-desc">Apparaît pendant le générique de fin</span>
+          </span>
+          <span class="switch"><input type="checkbox" id="enable-player-next-episode"><span class="track"></span></span>
+        </label>
+        <label class="row sub" for="player-next-threshold">
+          <span class="row-text"><span class="row-label wrap">Secondes avant la fin</span></span>
+          <input type="number" class="input input-num" id="player-next-threshold" min="10" max="600" step="5">
+        </label>
+        <label class="row sub">
+          <span class="row-text">
+            <span class="row-label">Enchaîner automatiquement</span>
+            <span class="row-desc">Sinon, la carte attend un clic</span>
+          </span>
+          <span class="switch"><input type="checkbox" id="player-auto-next"><span class="track"></span></span>
+        </label>
+        <label class="row sub" for="player-auto-next-delay">
+          <span class="row-text"><span class="row-label wrap">Compte à rebours (secondes)</span></span>
+          <input type="number" class="input input-num" id="player-auto-next-delay" min="3" max="60" step="1">
+        </label>
+        <p class="row note">Sur les lecteurs de Voiranime, en plein écran comme dans la page. Après un enchaînement, un clic sur « Reprendre » relance le plein écran : le navigateur l’exige.</p>
+      </div>
+    </details>
+
     <!-- YouTube -->
     <details class="group" data-group="youtube">
       <summary>

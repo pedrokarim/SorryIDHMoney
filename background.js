@@ -307,8 +307,117 @@ chrome.runtime.onInstalled.addListener(() => {
 
 // Listen for messages from the content script
 
+/*
+ * Enchaînement des épisodes.
+ *
+ * La page d'épisode (frame principale) enregistre l'épisode suivant ; le
+ * compagnon de lecteur, dans l'iframe du lecteur, vient le chercher ici. Le
+ * tout vit dans storage.session : le service worker peut s'endormir entre
+ * deux messages.
+ */
+const EPISODE_KEY = (tabId) => `episode:${tabId}`;
+const HANDOFF_KEY = (tabId) => `handoff:${tabId}`;
+/** Délai pendant lequel la page suivante sait qu'elle vient d'un enchaînement. */
+const HANDOFF_TTL = 2 * 60 * 1000;
+const AUTOPLAY_TTL = 60 * 1000;
+
+function samePage(a, b) {
+  try {
+    const x = new URL(a);
+    const y = new URL(b);
+    return x.origin === y.origin && x.pathname === y.pathname;
+  } catch {
+    return false;
+  }
+}
+
+async function sessionGet(key) {
+  return (await chrome.storage.session.get(key))[key] ?? null;
+}
+
+function broadcastToTab(tabId, message) {
+  chrome.tabs.sendMessage(tabId, message, () => void chrome.runtime.lastError);
+}
+
+async function registerEpisode(message, sender) {
+  const tabId = sender.tab?.id;
+  if (tabId == null || sender.frameId !== 0) return {};
+
+  let next = null;
+  try {
+    const url = new URL(message.next?.url);
+    if (url.origin === new URL(sender.url).origin) {
+      next = { url: url.href, label: String(message.next.label || '').slice(0, 80) };
+    }
+  } catch { /* pas d'épisode suivant */ }
+
+  const handoff = await sessionGet(HANDOFF_KEY(tabId));
+  const resume = !!handoff && samePage(handoff.url, sender.url) && Date.now() - handoff.at < HANDOFF_TTL;
+  if (handoff) await chrome.storage.session.remove(HANDOFF_KEY(tabId));
+
+  // Une même page se réenregistre quand on change de lecteur : elle garde
+  // alors sa fenêtre de lecture automatique.
+  const previous = await sessionGet(EPISODE_KEY(tabId));
+  const keptAutoplay = previous && samePage(previous.pageUrl, sender.url) ? previous.autoplayUntil : 0;
+
+  await chrome.storage.session.set({
+    [EPISODE_KEY(tabId)]: {
+      pageUrl: sender.url,
+      next,
+      series: String(message.series || '').slice(0, 200),
+      autoplayUntil: resume ? Date.now() + AUTOPLAY_TTL : keptAutoplay,
+    },
+  });
+  broadcastToTab(tabId, { action: 'playerContextChanged' });
+  return { resume, label: resume ? handoff.label : '' };
+}
+
+async function getPlayerContext(sender) {
+  const tabId = sender.tab?.id;
+  if (tabId == null) return null;
+  const episode = await sessionGet(EPISODE_KEY(tabId));
+  // La tab a pu quitter la page d'épisode depuis l'enregistrement.
+  if (!episode || !samePage(episode.pageUrl, sender.tab.url)) return null;
+  return {
+    next: episode.next,
+    series: episode.series,
+    autoplay: Date.now() < episode.autoplayUntil,
+  };
+}
+
+async function goToNextEpisode(sender) {
+  const tabId = sender.tab?.id;
+  if (tabId == null) return false;
+  const episode = await sessionGet(EPISODE_KEY(tabId));
+  if (!episode?.next || !samePage(episode.pageUrl, sender.tab.url)) return false;
+  await chrome.storage.session.set({
+    [HANDOFF_KEY(tabId)]: { url: episode.next.url, label: episode.next.label, at: Date.now() },
+  });
+  await chrome.tabs.update(tabId, { url: episode.next.url });
+  return true;
+}
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  chrome.storage.session.remove([EPISODE_KEY(tabId), HANDOFF_KEY(tabId)]);
+});
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   switch (message.action) {
+    case "registerEpisode":
+      registerEpisode(message, sender).then(sendResponse, () => sendResponse({}));
+      return true;
+    case "playerContext":
+      getPlayerContext(sender).then(sendResponse, () => sendResponse(null));
+      return true;
+    case "playerGoNext":
+      goToNextEpisode(sender).then(sendResponse, () => sendResponse(false));
+      return true;
+    case "playerCommand":
+      // Vient de la page (bouton « Reprendre ») : relayé au lecteur, dans son iframe.
+      if (sender.tab?.id != null && message.command === "play") {
+        broadcastToTab(sender.tab.id, { action: "playerCommand", command: "play" });
+      }
+      return false;
     case "disableConsoleClear":
       console.log("console.clear has been disabled.");
       return false;

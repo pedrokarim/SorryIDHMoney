@@ -63,6 +63,8 @@ async function main() {
     );
     if (!enableVoiranime) return;
 
+    setupEpisodeHandoff();
+
     // Charger tous les modules nécessaires
     const [cacheModule, utilsModule] = await Promise.all([
       import(animeCacheScript),
@@ -80,6 +82,40 @@ async function main() {
     initializeAnimeDetection();
   } catch (error) {
     console.error("Erreur lors du chargement des modules:", error);
+  }
+}
+
+/**
+ * Transmet l'épisode suivant au lecteur (carte « Épisode suivant »). On garde
+ * le lecteur choisi : le site accepte `?host=` et ouvre alors le même.
+ */
+async function setupEpisodeHandoff() {
+  const nextLink = document.querySelector(".nav-next a.next_page, .nav-next a[href]");
+  const playerFrame = document.getElementById("chapter-video-frame");
+  if (!playerFrame) return;
+
+  const getNext = () => {
+    if (!nextLink?.href) return null;
+    const url = new URL(nextLink.href);
+    const host = document.querySelector("select.host-select")?.value;
+    if (host) url.searchParams.set("host", host);
+    return { url: url.href, label: (nextLink.title || nextLink.textContent || "").trim() };
+  };
+
+  try {
+    const { registerEpisodePage } = await import(chrome.runtime.getURL("scripts/episode-handoff.js"));
+    const handoff = await registerEpisodePage({
+      getNext,
+      series: extractAnimeTitle() || "",
+      findPlayer: () => playerFrame.querySelector("iframe"),
+    });
+    // Changer de lecteur remplace l'iframe (jQuery, sans événement natif).
+    new MutationObserver((mutations) => {
+      const swapped = mutations.some((m) => [...m.addedNodes].some((n) => n.tagName === "IFRAME" || n.querySelector?.("iframe")));
+      if (swapped) handoff.refresh();
+    }).observe(playerFrame, { childList: true, subtree: true });
+  } catch (error) {
+    console.error("[Voiranime] Enchaînement des épisodes indisponible :", error);
   }
 }
 
