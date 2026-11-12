@@ -12,7 +12,7 @@ let utils;
 
 /**
  * Extrait le titre de l'anime depuis la page
- * Supporte les différentes structures de DOM (voiranime.com, voir-anime.to)
+ * Supporte les différentes structures de DOM (voiranime.com, voir-anime.to, voiranime.cx)
  */
 function extractAnimeTitle() {
   const path = window.location.pathname;

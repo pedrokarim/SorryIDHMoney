@@ -91,7 +91,9 @@
     {
       "matches": [
         "https://v5.voiranime.com/*",
-        "https://v6.voiranime.com/*"
+        "https://v6.voiranime.com/*",
+        "https://voir-anime.to/*",
+        "https://voiranime.cx/*"
       ],
       "js": [
         "scripts/voiranime-content.js"
