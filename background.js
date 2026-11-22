@@ -144,21 +144,25 @@ async function pruneExpiredAnilistCache() {
   }
 }
 
-// Fonction pour nettoyer les termes de recherche
-function sanitizeSearchTerm(search) {
-  if (!search) return '';
+const collapseSpaces = (text) => text.replace(/\s+/g, ' ').trim();
 
-  return search
-    // Supprime les crochets et leur contenu
-    .replace(/\[.*?\]/g, '')
-    // Supprime les deux-points
-    .replace(/:/g, '')
-    // Supprime les caractères spéciaux tout en gardant les espaces et les lettres/chiffres
-    .replace(/[^\w\s-]/g, '')
-    // Remplace les espaces multiples par un seul espace
-    .replace(/\s+/g, ' ')
-    // Supprime les espaces au début et à la fin
-    .trim();
+/**
+ * Termes à essayer pour un titre relevé sur une plateforme.
+ *
+ * Le titre passe d'abord avec ses accents et sa ponctuation, qu'AniList attend
+ * (Pokémon, Steins;Gate). La forme réduite aux lettres latines sert de repli,
+ * elle seule retrouve saiki kusuo no ψ-nan.
+ */
+function getSearchTerms(search) {
+  if (!search) return [];
+
+  // Les crochets portent des étiquettes, sauf s'ils entourent tout le titre (Oshi no Ko)
+  const untagged = collapseSpaces(search.replace(/\[.*?\]/g, '')) || collapseSpaces(search.replace(/[[\]]/g, ''));
+  // Séparateur resté en fin de titre quand la plateforme coupe avant le mot Episode
+  const title = untagged.replace(/(?:\s+[-–—:|~])+$/, '');
+  const simplified = collapseSpaces(title.replace(/[^\w\s-]/g, ''));
+
+  return [...new Set([title, simplified])].filter(Boolean);
 }
 
 // Champs complets utilisés pour la fiche détaillée
@@ -232,22 +236,10 @@ async function getAnilistMediaById(id) {
 }
 
 async function getAnilistMediaInfo(search) {
-  // Applique la sanitization avant la recherche
-  const sanitizedSearch = sanitizeSearchTerm(search);
-
-  console.log(
-    "Terms sanitized: ",
-    sanitizedSearch
-  )
-
-  return searchAnilistMedia(sanitizedSearch, "ANIME");
+  return getAnilistMediaByTitles(getSearchTerms(search), "ANIME");
 }
 
-/**
- * Première fiche trouvée parmi les titres connus d'une œuvre, dans l'ordre donné.
- * Les titres partent tels quels, car le nettoyage efface le japonais, les
- * accents et la ponctuation (Steins;Gate, Fate/Zero).
- */
+/** Première fiche trouvée parmi les titres donnés, essayés tels quels et dans l'ordre. */
 async function getAnilistMediaByTitles(titles, type) {
   for (const title of titles) {
     const media = await searchAnilistMedia(title, type);
