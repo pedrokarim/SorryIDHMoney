@@ -173,17 +173,14 @@ $('theme').addEventListener('change', (e) => chrome.storage.sync.set({ theme: e.
 
 $('enable-mal').addEventListener('change', (e) => {
   chrome.storage.sync.set({ enableMal: e.target.checked });
-  notifyActiveTab({ action: 'updateAnimeSwitcher', type: 'mal', enabled: e.target.checked });
 });
 
 $('enable-anilist').addEventListener('change', (e) => {
   chrome.storage.sync.set({ enableAnilist: e.target.checked });
-  notifyActiveTab({ action: 'updateAnimeSwitcher', type: 'anilist', enabled: e.target.checked });
 });
 
 $('switcher-animations').addEventListener('change', (e) => {
   chrome.storage.sync.set({ disableAnimeSwitcherAnimations: !e.target.checked });
-  notifyActiveTab({ action: 'updateAnimeSwitcher', type: 'animations', enabled: e.target.checked });
 });
 
 /* ── Twitch ──────────────────────────────────────────────────────────────── */

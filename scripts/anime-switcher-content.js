@@ -18,32 +18,6 @@ let buttonAnilist = null;
 // d'anciennes requêtes qui résolvent après qu'on a changé de page
 let navToken = 0;
 
-chrome.storage.sync.get({
-  enableMal: true,
-  enableAnilist: true
-}, function (items) {
-  enableMal = items.enableMal;
-  enableAnilist = items.enableAnilist;
-});
-
-chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
-  if (request.action === "updateAnimeSwitcher") {
-    if (request.type === "mal") {
-      enableMal = request.enabled;
-    } else if (request.type === "anilist") {
-      enableAnilist = request.enabled;
-    }
-
-    resetButton();
-    buttonMal?.remove();
-    buttonAnilist?.remove();
-    buttonMal = null;
-    buttonAnilist = null;
-
-    animeSwitcher(window.location.href);
-  }
-});
-
 (async () => {
   const { addCustomButton, setupAnimationCSS, resetButton } = await import(
     srcUtils
@@ -308,6 +282,17 @@ chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
       setTimeout(() => handleNavigation(window.location.href), 0);
     });
   }
+
+  // On suit le stockage, car un message des options n'atteint que l'onglet
+  // actif, qui est la page d'options quand elle a son propre onglet.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "sync" || !(changes.enableMal || changes.enableAnilist)) return;
+    if (changes.enableMal) enableMal = changes.enableMal.newValue ?? true;
+    if (changes.enableAnilist) enableAnilist = changes.enableAnilist.newValue ?? true;
+    animeSwitcher(window.location.href);
+  });
+
+  ({ enableMal, enableAnilist } = await chrome.storage.sync.get({ enableMal: true, enableAnilist: true }));
 
   setupAnimationCSS();
   animeSwitcher();
