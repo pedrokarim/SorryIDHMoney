@@ -240,28 +240,47 @@ async function getAnilistMediaInfo(search) {
     sanitizedSearch
   )
 
-  // L1 mémoire
-  const cacheKey = `anilist:${sanitizedSearch.toLowerCase()}`;
+  return searchAnilistMedia(sanitizedSearch, "ANIME");
+}
+
+/**
+ * Première fiche trouvée parmi les titres connus d'une œuvre, dans l'ordre donné.
+ * Les titres partent tels quels, car le nettoyage efface le japonais, les
+ * accents et la ponctuation (Steins;Gate, Fate/Zero).
+ */
+async function getAnilistMediaByTitles(titles, type) {
+  for (const title of titles) {
+    const media = await searchAnilistMedia(title, type);
+    if (media) return media;
+  }
+  return null;
+}
+
+async function searchAnilistMedia(term, type) {
+  // L1 mémoire. Un anime et son manga portent souvent le même titre, le type
+  // entre donc dans la clé (sauf ANIME, pour garder les entrées déjà en cache).
+  const cacheKey = `anilist:${type === "ANIME" ? "" : `${type}:`}${term.toLowerCase()}`;
   const cached = getApiCache(cacheKey);
   if (cached) {
-    console.log("Cache hit (mémoire) for:", sanitizedSearch);
+    console.log("Cache hit (mémoire) for:", term);
     return cached;
   }
   // L2 storage persistant (survit à la mort du service worker)
   const persisted = await getPersistentCache(cacheKey);
   if (persisted) {
-    console.log("Cache hit (storage) for:", sanitizedSearch);
+    console.log("Cache hit (storage) for:", term);
     setApiCache(cacheKey, persisted);
     return persisted;
   }
 
-  const query = `query ($search: String) {
-            Media(search: $search, type: ANIME) {
+  const query = `query ($search: String, $type: MediaType) {
+            Media(search: $search, type: $type) {
                 ${ANILIST_FULL_FIELDS}
             }
         }`;
   const variables = {
-    search: sanitizedSearch,
+    search: term,
+    type,
   };
   const url = "https://graphql.anilist.co";
   const res = await fetch(url, {
@@ -431,6 +450,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
       // Le retour de true est important car il indique au runtime
       // que nous voulons qu'il reste actif tout au long de la transition
+      return true;
+    case "getAnilistMediaByTitles":
+      getAnilistMediaByTitles(message.titles, message.type).then(sendResponse, () => sendResponse(null));
       return true;
     case "getAnilistMediaById":
       if (message.id) {

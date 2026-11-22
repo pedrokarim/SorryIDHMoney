@@ -164,15 +164,38 @@ chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
   //   });
   // }
 
+  /**
+   * Titres et type de l'œuvre d'une page Nautiljon.
+   *
+   * On vise itemprop, car les classes de l'en-tête changent à chaque refonte
+   * du site. Le titre affiché est souvent inconnu d'AniList, les titres
+   * alternatifs le suivent donc, japonais en tête. Une page de volume porte le
+   * nom du volume, on prend alors celui de la série dans le lien qui y ramène.
+   */
   function extractNautiljonInfo() {
-    const titleElement = document.querySelector(".h1titre > span");
-    if (!titleElement) return null;
-
-    const title = titleElement.innerText.trim();
     const path = window.location.pathname;
-    const type = path.includes('/animes/') ? 'anime' : path.includes('/mangas/') ? 'manga' : null;
+    const type = path.startsWith('/animes/') ? 'ANIME' : path.startsWith('/mangas/') ? 'MANGA' : null;
+    const nameElement = document.querySelector('h1 [itemprop="name"]');
+    if (!type || !nameElement) return null;
 
-    return { title, type };
+    const volume = path.match(/^(\/mangas\/[^/]+)\/volume-/);
+    const seriesLink = volume && Array.from(document.links).find(
+      (link) => link.pathname === `${volume[1]}.html` && link.textContent.trim()
+    );
+
+    // Même itemscope que le titre, car les personnages cités ont aussi des autres noms.
+    const work = nameElement.closest('[itemscope]');
+    const isEastAsian = (text) => /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/u.test(text);
+    const alternates = Array.from(document.querySelectorAll('[itemprop="alternateName"]'))
+      .filter((element) => element.closest('[itemscope]') === work)
+      .map((element) => element.textContent.trim())
+      .sort((a, b) => isEastAsian(b) - isEastAsian(a));
+
+    const mainTitle = (seriesLink || nameElement).textContent.trim();
+    const titles = [...new Set([mainTitle, ...alternates])].filter(Boolean);
+
+    // shortcut: 4 titres par page (AniList limite à 30 requêtes/min), relever si des fiches restent introuvables
+    return { titles: titles.slice(0, 4), type };
   }
 
   function animeSwitcher(url) {
@@ -217,22 +240,21 @@ chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
       case "www.nautiljon.com":
       case "nautiljon.com":
         const mediaInfo = extractNautiljonInfo();
-        if (!mediaInfo || !mediaInfo.title || !mediaInfo.type) return;
+        if (!mediaInfo?.titles.length) return;
 
-        if (enableAnilist) {
+        if (enableAnilist || enableMal) {
           chrome.runtime.sendMessage(
-            { action: "getAnilistMedia", search: mediaInfo.title },
+            { action: "getAnilistMediaByTitles", ...mediaInfo },
             function (response) {
               if (isStale() || !response) return;
 
-              if (response?.siteUrl) {
+              if (response.siteUrl && enableAnilist) {
                 buttonAnilist = addCustomButton("anilist", response.siteUrl);
               }
-              if (response?.siteMalUrl && enableMal) {
+              if (response.siteMalUrl && enableMal) {
                 buttonMal = addCustomButton("myanimelist", response.siteMalUrl, {
-                  styles: {
-                    left: `${20 * 2 + 50}px`,
-                  },
+                  // À droite du bouton AniList, ou à sa place s'il est coupé
+                  styles: buttonAnilist ? { left: `${20 * 2 + 50}px` } : {},
                 });
               }
             }
