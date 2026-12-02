@@ -577,8 +577,10 @@
     host.setAttribute('data-sorryidhmoney', 'player');
     host.style.cssText = 'all: initial; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none;';
     const root = host.attachShadow({ mode: 'closed' });
+    // « stylus » : la classe que Dark Reader ne recolore pas (STYLE_CLASS de
+    // brand.js, qui n'est pas chargé dans les frames des lecteurs).
     root.innerHTML = `
-      <style>${STYLE}</style>
+      <style class="stylus">${STYLE}</style>
       <div class="layer">
         <button class="skip" type="button" hidden>${SKIP_ICON}<span>Passer l’opening</span><span class="amount"></span>${KEY}</button>
         <button class="unmute" type="button" hidden>${SOUND_ICON}<span>Activer le son</span></button>

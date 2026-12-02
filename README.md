@@ -107,8 +107,13 @@ Une fois un compte AniList ou MyAnimeList connecté, une page
 d’épisode Voiranime porte un quatrième bouton, avec le numéro de l’épisode. Il ouvre une fiche
 qui montre la couverture et le titre de l’anime visé, puis la progression actuelle et la
 nouvelle de chaque compte ; rien n’est écrit avant « Marquer comme vu ». Regarder l’épisode 3
-avec une progression à 0 la passe à 3 ; la progression ne baisse jamais. Au dernier épisode,
-l’anime passe en « Terminé ».
+avec une progression à 0 la passe à 3 ; revoir un épisode déjà compté ne touche à rien. Au
+dernier épisode, l’anime passe en « Terminé ».
+
+Sur un anime déjà terminé, l’épisode vu lance un revisionnage (statut « Rewatching » sur
+AniList, case « Re-watching » sur MyAnimeList) et la progression repart à cet épisode, puis
+avance comme d’habitude. Au dernier épisode, l’anime repasse en « Terminé » et le compteur de
+revisionnages prend +1. Revoir le dernier épisode seul ne lance rien.
 
 Quand le site compte les épisodes à la suite d’une saison à l’autre (épisode 25 d’une saison 2
 dont la saison 1 en a 24), l’extension suit les saisons liées sur AniList et retrouve

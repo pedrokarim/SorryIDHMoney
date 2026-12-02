@@ -212,9 +212,8 @@
   /** Pose la feuille des boutons une seule fois (et la repose si le site l'a retirée). */
   function ensurePageStyle() {
     if (document.getElementById(PAGE_STYLE_ID)) return;
-    const sheet = document.createElement("style");
+    const sheet = ns.brand.createStyle(PAGE_CSS);
     sheet.id = PAGE_STYLE_ID;
-    sheet.textContent = PAGE_CSS;
     (document.head || document.documentElement).appendChild(sheet);
   }
 
@@ -273,7 +272,7 @@
     ensurePageStyle();
     const host = el("div", `sidhm-host ${className}`);
     const root = host.attachShadow({ mode: "closed" });
-    root.appendChild(el("style", null, css));
+    root.appendChild(ns.brand.createStyle(css));
     return { host, root };
   }
 
@@ -1320,10 +1319,8 @@
 
   function injectCSSAnimation(animationCSS) {
     if (style && style.parentNode) style.parentNode.removeChild(style);
-    style = document.createElement("style");
-    style.type = "text/css";
+    style = ns.brand.createStyle(animationCSS);
     style.id = "anime-switcher-animation";
-    style.appendChild(document.createTextNode(animationCSS));
 
     document.head.appendChild(style);
   }
@@ -1518,13 +1515,25 @@
     return LIST_STATUS[status] || status || "";
   }
 
-  /** « 0 → 3, passe en « En cours » », « déjà à 3 » ou l'erreur du compte. */
+  /**
+   * « 0 → 3, passe en « En cours » », « déjà à 3 », un revisionnage lancé ou
+   * terminé, ou l'erreur du compte. MyAnimeList garde « completed » pendant un
+   * revisionnage : c'est `rewatching` qui le signale.
+   */
   function describeAccountChange(state, done) {
     if (state.error) return { text: state.error, tone: "err" };
-    if (!state.change) return { text: `Déjà à ${state.to}${state.status ? ` (${listStatusLabel(state.status)})` : ""}`, tone: "" };
+    const statusLabel = state.rewatching ? LIST_STATUS.REPEATING : listStatusLabel(state.status);
+    if (!state.change) return { text: `Déjà à ${state.to}${statusLabel ? ` (${statusLabel})` : ""}`, tone: "" };
+    const mark = done ? " ✓" : "";
+    const tone = done ? "ok" : "";
+    if (state.rewatchStart) return { text: `Revisionnage lancé, épisode ${state.to}${mark}`, tone };
+    if (state.rewatchEnd || state.rewatchCount) {
+      const count = state.rewatchCount ? ` (n°${NBSP}${state.rewatchCount})` : "";
+      return { text: `${state.from} → ${state.to}, revisionnage terminé${count}${mark}`, tone };
+    }
     const status = state.nextStatus || state.status;
     const statusText = status && status !== state.status ? `, passe en «${NBSP}${listStatusLabel(status)}${NBSP}»` : "";
-    return { text: `${state.from} → ${state.to}${statusText}${done ? " ✓" : ""}`, tone: done ? "ok" : "" };
+    return { text: `${state.from} → ${state.to}${statusText}${mark}`, tone };
   }
 
   function destroyProgressPanel() {
@@ -1588,6 +1597,9 @@
       body.appendChild(el("div", "note warn", plan.error));
     } else {
       if (plan.numbering?.note) body.appendChild(el("div", "note", plan.numbering.note));
+      if (!result && Object.values(plan.services || {}).some((s) => s.rewatchStart && !s.error)) {
+        body.appendChild(el("div", "note", `Anime déjà terminé${NBSP}: le marquer lance un revisionnage, la progression repart à l’épisode ${plan.episode}.`));
+      }
 
       const accounts = el("div", "accounts");
       for (const service of ["anilist", "mal"]) {

@@ -16,7 +16,7 @@
   // Déjà chargé dans cette page (script injecté deux fois) : on garde le premier.
   if (ns.episodeHandoff) return;
 
-  const { BRAND } = ns.brand;
+  const { BRAND, STYLE_CLASS } = ns.brand;
 
   /** Durée d'affichage du bouton « Reprendre en plein écran ». */
   const RESUME_VISIBLE_MS = 20000;
@@ -71,7 +71,7 @@
     // Le lecteur repart tout seul (player-companion.js) : rien ne le recouvre,
     // seul un bouton reste en haut, le temps de revenir en plein écran.
     root.innerHTML = `
-    <style>
+    <style class="${STYLE_CLASS}">
       :host { all: initial; position: absolute; z-index: 2147483646; pointer-events: none; }
       .bar {
         position: absolute; top: 14px; left: 0; right: 0;

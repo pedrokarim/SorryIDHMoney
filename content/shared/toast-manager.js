@@ -128,8 +128,7 @@
       this.host = document.createElement('div');
       this.host.id = HOST_ID;
       const root = this.host.attachShadow({ mode: 'closed' });
-      const style = document.createElement('style');
-      style.textContent = STYLE;
+      const style = ns.brand.createStyle(STYLE);
       this.stack = document.createElement('div');
       this.stack.setAttribute('role', 'status');
       this.stack.setAttribute('aria-live', 'polite');

@@ -54,9 +54,7 @@ function handleEnd(video) {
 
 function ensureOverlayStyle() {
     if (document.getElementById('sidhm-shorts-overlay-style')) return;
-    const s = document.createElement('style');
-    s.id = 'sidhm-shorts-overlay-style';
-    s.textContent = `
+    const s = globalThis.SorryIDHMoney.brand.createStyle(`
 .sidhm-shorts-overlay {
     position: absolute; inset: 0; z-index: 10;
     display: flex; align-items: center; justify-content: center;
@@ -85,7 +83,8 @@ function ensureOverlayStyle() {
     font: 600 32px/1 Roboto, Arial, sans-serif;
     color: #fff;
     text-shadow: 0 2px 6px rgba(0,0,0,0.5);
-}`;
+}`);
+    s.id = 'sidhm-shorts-overlay-style';
     document.head.appendChild(s);
 }
 

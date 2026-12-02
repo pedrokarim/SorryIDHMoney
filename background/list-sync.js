@@ -8,7 +8,8 @@
  *
  * Les deux sites ne retiennent pas des épisodes cochés mais un nombre :
  * marquer l'épisode 3 revient à passer la progression à 3. Elle ne baisse
- * jamais : revoir un vieil épisode ne touche à rien.
+ * pas : revoir un vieil épisode ne touche à rien, sauf sur un anime terminé,
+ * où il lance un revisionnage (voir startsRewatch).
  *
  * Jetons dans chrome.storage.local (`listAccounts`), jamais dans sync.
  *
@@ -328,11 +329,11 @@ const MEDIA_FIELDS = `
 `;
 const MEDIA_QUERY = `query ($id: Int) { Media(id: $id, type: ANIME) { ${MEDIA_FIELDS} } }`;
 const MEDIA_WITH_ENTRY_QUERY = `query ($id: Int) {
-  Media(id: $id, type: ANIME) { ${MEDIA_FIELDS} mediaListEntry { status progress } }
+  Media(id: $id, type: ANIME) { ${MEDIA_FIELDS} mediaListEntry { status progress repeat } }
 }`;
 
-const SAVE_MUTATION = `mutation ($mediaId: Int, $progress: Int, $status: MediaListStatus) {
-  SaveMediaListEntry(mediaId: $mediaId, progress: $progress, status: $status) { progress status }
+const SAVE_MUTATION = `mutation ($mediaId: Int, $progress: Int, $status: MediaListStatus, $repeat: Int) {
+  SaveMediaListEntry(mediaId: $mediaId, progress: $progress, status: $status, repeat: $repeat) { progress status repeat }
 }`;
 
 /** Épisodes connus d'une fiche : son total, sinon ceux déjà diffusés, sinon null. */
@@ -423,16 +424,40 @@ function malStatusFor(current, episode, total) {
   return 'watching';
 }
 
+/*
+ * Revisionnage. Un épisode vu sur un anime déjà terminé lance un revisionnage
+ * (AniList : statut REPEATING ; MyAnimeList : is_rewatching) avec la progression
+ * repartie à cet épisode ; ensuite elle avance comme d'habitude. Au dernier
+ * épisode, l'anime repasse en terminé et son compteur de revisionnages prend +1.
+ * Le dernier épisode seul, revu sur un anime terminé, ne lance rien : un seul
+ * épisode revu ne compte pas comme un revisionnage.
+ */
+function startsRewatch(finished, episode, total) {
+  return finished && (!total || episode < total);
+}
+
 /** État AniList actuel et changement prévu. */
 function planAnilist(target, episode) {
   const entry = target.mediaListEntry;
   const from = entry?.progress ?? 0;
-  if (entry && episode <= from) return { from, to: from, status: entry.status, change: false };
-  return { from, to: episode, status: entry?.status || null, nextStatus: anilistStatusFor(entry?.status, episode, target.episodes), change: true };
+  const total = target.episodes;
+  const rewatching = entry?.status === 'REPEATING';
+
+  if (entry && episode <= from) {
+    if (!startsRewatch(entry.status === 'COMPLETED', episode, total)) {
+      return { from, to: from, status: entry.status, rewatching, change: false };
+    }
+    return { from, to: episode, status: entry.status, nextStatus: 'REPEATING', rewatchStart: true, change: true };
+  }
+
+  const plan = { from, to: episode, status: entry?.status || null, nextStatus: anilistStatusFor(entry?.status, episode, total), rewatching, change: true };
+  if (rewatching && plan.nextStatus === 'COMPLETED') plan.rewatchCount = (entry.repeat || 0) + 1;
+  return plan;
 }
 
 async function malAnime(idMal, token) {
-  return malFetch(`/anime/${idMal}?fields=num_episodes,media_type,my_list_status,related_anime`, {}, token);
+  const listFields = 'my_list_status{status,num_episodes_watched,is_rewatching,num_times_rewatched}';
+  return malFetch(`/anime/${idMal}?fields=num_episodes,media_type,${listFields},related_anime`, {}, token);
 }
 
 /**
@@ -457,21 +482,52 @@ async function resolveMal(idMal, episode, token) {
   return null;
 }
 
+/**
+ * État MyAnimeList actuel et changement prévu. Pendant un revisionnage, MAL garde
+ * le statut « completed » et coche is_rewatching ; `rewatchingAfter` est l'état
+ * de cette case après l'écriture.
+ */
 function planMal(resolved) {
   const { anime, episode } = resolved;
   const current = anime.my_list_status;
   const from = current?.num_episodes_watched ?? 0;
-  const base = { malId: anime.id, malTitle: anime.title, episode };
-  if (current && episode <= from) return { ...base, from, to: from, status: current.status, change: false };
-  return {
+  const total = anime.num_episodes || 0;
+  const rewatching = Boolean(current?.is_rewatching);
+  const base = { malId: anime.id, malTitle: anime.title, episode, total };
+
+  if (current && episode <= from) {
+    if (!startsRewatch(current.status === 'completed' && !rewatching, episode, total)) {
+      return { ...base, from, to: from, status: current.status, rewatching, change: false };
+    }
+    return { ...base, from, to: episode, status: current.status, nextStatus: 'completed', rewatching, rewatchingAfter: true, rewatchStart: true, change: true };
+  }
+
+  const plan = {
     ...base,
     from,
     to: episode,
     status: current?.status || null,
-    nextStatus: malStatusFor(current, episode, anime.num_episodes),
-    rewatching: Boolean(current?.is_rewatching),
-    total: anime.num_episodes || 0,
+    nextStatus: malStatusFor(current, episode, total),
+    rewatching,
+    rewatchingAfter: rewatching,
     change: true,
+  };
+  if (rewatching && total && episode >= total) {
+    plan.rewatchingAfter = false;
+    // Compteur écrit seulement s'il a été lu : un 0 supposé écraserait le vrai nombre.
+    const times = current.num_times_rewatched;
+    plan.rewatchCount = Number.isInteger(times) ? times + 1 : null;
+    plan.rewatchEnd = true;
+  }
+  return plan;
+}
+
+/** Ce que la page affiche d'un revisionnage : lancé, terminé (avec le nouveau compteur s'il est connu). */
+function rewatchFlags(plan) {
+  return {
+    rewatchStart: Boolean(plan.rewatchStart),
+    rewatchEnd: Boolean(plan.rewatchEnd || plan.rewatchCount),
+    rewatchCount: plan.rewatchCount || null,
   };
 }
 
@@ -587,8 +643,10 @@ export async function markEpisodeWatched({ anilistId, episode }) {
   if (anilist && anilistToken) {
     results.anilist = anilist.change
       ? await runService('anilist', async () => {
-        const saved = (await anilistRequest(SAVE_MUTATION, { mediaId: plan.media.id, progress: anilist.to, status: anilist.nextStatus }, anilistToken)).SaveMediaListEntry;
-        return { from: anilist.from, to: saved.progress, status: saved.status, change: true };
+        const variables = { mediaId: plan.media.id, progress: anilist.to, status: anilist.nextStatus };
+        if (anilist.rewatchCount) variables.repeat = anilist.rewatchCount;
+        const saved = (await anilistRequest(SAVE_MUTATION, variables, anilistToken)).SaveMediaListEntry;
+        return { ...rewatchFlags(anilist), from: anilist.from, to: saved.progress, status: saved.status, change: true };
       })
       : { from: anilist.from, to: anilist.to, status: anilist.status, change: false };
   }
@@ -600,13 +658,14 @@ export async function markEpisodeWatched({ anilistId, episode }) {
     else {
       results.mal = await runService('mal', async () => {
         const body = new URLSearchParams({ num_watched_episodes: String(mal.to), status: mal.nextStatus });
-        if (mal.rewatching && mal.nextStatus === 'completed') body.set('is_rewatching', 'false');
+        if (mal.rewatchingAfter !== mal.rewatching) body.set('is_rewatching', String(mal.rewatchingAfter));
+        if (mal.rewatchCount) body.set('num_times_rewatched', String(mal.rewatchCount));
         const saved = await malFetch(`/anime/${mal.malId}/my_list_status`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body,
         }, malToken);
-        return { from: mal.from, to: saved.num_episodes_watched, status: saved.status, change: true };
+        return { ...rewatchFlags(mal), from: mal.from, to: saved.num_episodes_watched, status: saved.status, change: true };
       });
     }
   }

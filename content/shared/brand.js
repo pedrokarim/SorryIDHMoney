@@ -47,5 +47,21 @@
     return `<svg width="${size}" height="${size}" viewBox="0 0 256 256" aria-hidden="true"><path fill="${color}" d="${BRAND_SYMBOL_PATH}"/></svg>`;
   }
 
-  ns.brand = { BRAND, BRAND_SYMBOL_PATH, brandSymbolSvg };
+  /**
+   * Classe de chaque feuille de style posée par l'extension. Dark Reader recolore
+   * toutes les feuilles d'une page, sauf celles de l'extension Stylus, qu'il
+   * reconnaît à cette classe (shouldManageStyle, dynamic-theme/style-manager.ts) :
+   * sans elle, le fond or des pastilles devenait brun et leur chiffre clair.
+   */
+  const STYLE_CLASS = 'stylus';
+
+  /** Balise <style> de l'extension, laissée telle quelle par Dark Reader. */
+  function createStyle(css) {
+    const style = document.createElement('style');
+    style.className = STYLE_CLASS;
+    style.textContent = css;
+    return style;
+  }
+
+  ns.brand = { BRAND, BRAND_SYMBOL_PATH, STYLE_CLASS, brandSymbolSvg, createStyle };
 })();

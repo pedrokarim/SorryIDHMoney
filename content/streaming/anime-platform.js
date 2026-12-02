@@ -57,7 +57,9 @@
     const label = { anilist: 'AniList', mal: 'MyAnimeList' };
     const parts = Object.entries(result.results || {}).map(([service, r]) => {
       if (r.error) return `${label[service]} : ${r.error}`;
-      return r.change ? `${label[service]} ${r.from} → ${r.to}` : `${label[service]} déjà à ${r.to}`;
+      if (r.rewatchStart) return `${label[service]} : revisionnage lancé, épisode ${r.to}`;
+      if (!r.change) return `${label[service]} déjà à ${r.to}`;
+      return `${label[service]} ${r.from} → ${r.to}${r.rewatchEnd ? ', revisionnage terminé' : ''}`;
     });
     const failed = Object.values(result.results || {}).some((r) => r.error);
     return { type: failed ? 'warning' : 'success', text: `${result.media?.title || 'Épisode'} : ${parts.join(', ')}` };
