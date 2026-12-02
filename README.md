@@ -1,44 +1,22 @@
 <div align="center">
 
-<img src="icons/icon512.png" alt="SorryIDHMoney" width="140">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="icons/brand/lockup-horizontal-dark.svg">
+  <img src="icons/brand/lockup-horizontal.svg" alt="SorryIDHMoney" width="420">
+</picture>
 
-# SorryIDHMoney
-
-**Extension Chromium (MV3) qui enrichit les sites d’anime, de streaming et quelques usages du quotidien.**
-
-*« Euhh ! On a pas beaucoup d’argent ^^ »*
-
-![Manifest V3](https://img.shields.io/badge/Manifest-V3-4285F4?style=flat-square)
-![Chromium](https://img.shields.io/badge/Chrome%20%7C%20Brave%20%7C%20Edge-supporté-34A853?style=flat-square)
-![Sans dépendances](https://img.shields.io/badge/dépendances-aucune-8B5CF6?style=flat-square)
+*« Euhh ! On a pas beaucoup d’argent ^^ »*
 
 </div>
 
----
-
-## Sommaire
-
-- [Installation](#installation)
-- [Fonctionnalités](#fonctionnalités)
-  - [Boutons MAL / AniList / Info](#boutons-mal--anilist--info)
-  - [Navigation entre bases de données](#navigation-entre-bases-de-données)
-  - [Mavanimes](#mavanimes)
-  - [YouTube](#youtube)
-  - [Twitch](#twitch)
-  - [Bypass vérification d’âge](#bypass-vérification-dâge)
-  - [Confort général](#confort-général)
-- [Interfaces](#interfaces)
-- [Configuration](#configuration)
-- [Raccourcis clavier](#raccourcis-clavier)
-- [Architecture](#architecture)
-- [Développement](#développement)
-- [Licence](#licence)
-
----
+SorryIDHMoney est une extension pour Chrome, Brave et Edge (Manifest V3, sans dépendance ni
+étape de build). Elle relie les sites de streaming d’anime à MyAnimeList et AniList, ajoute au
+lecteur vidéo un bouton pour passer l’opening et l’enchaînement des épisodes, et règle quelques
+gênes sur YouTube, Twitch et les sites qui demandent une vérification d’âge.
 
 ## Installation
 
-L’extension n’est pas publiée sur le Chrome Web Store – elle se charge en mode développeur.
+L’extension n’est pas sur le Chrome Web Store : elle se charge en mode développeur.
 
 ```bash
 git clone https://github.com/pedrokarim/SorryIDHMoney.git
@@ -46,221 +24,184 @@ cd SorryIDHMoney
 cp manifest.example.json manifest.json
 ```
 
-Puis dans le navigateur :
+Puis, dans `chrome://extensions` (ou `brave://extensions`, `edge://extensions`) : activer le
+mode développeur, cliquer sur « Charger l’extension non empaquetée » et choisir le dossier du
+dépôt.
 
-1. Ouvrir `chrome://extensions` (ou `brave://extensions`, `edge://extensions`)
-2. Activer **Mode développeur**
-3. **Charger l’extension non empaquetée** → sélectionner le dossier du dépôt
+`manifest.json` est ignoré par git : c’est ta copie locale. Après un `git pull`, compare-la à
+`manifest.example.json` et reporte les nouvelles entrées (permissions, content scripts), puis
+recharge l’extension ; Chrome ne prend pas les permissions à chaud.
 
-> `manifest.json` est *gitignored* : c’est ta copie locale, libre de diverger.
-> `manifest.example.json` est la référence versionnée – après un `git pull`,
-> compare les deux et reporte les nouvelles entrées (permissions, content scripts).
-> Recharge l’extension après tout changement de permissions, Chrome ne les prend pas à chaud.
+## D’une base à l’autre : MyAnimeList, AniList, Nautiljon
 
----
-
-## Fonctionnalités
-
-### Boutons MAL / AniList / Info
-
-Sur une page d’anime, trois boutons flottants apparaissent :
-
-| Bouton | Action |
-|---|---|
-| 🔵 **MyAnimeList** | Ouvre la fiche correspondante sur MAL |
-| 🟢 **AniList** | Ouvre la fiche correspondante sur AniList |
-| 🟣 **Info** | Popover avec bannière, cover, titre, genres, prochain épisode, synopsis et liens |
-
-Le titre est extrait en priorité depuis le **JSON-LD** de la page, avec repli sur le DOM.
-**AniList est la source de vérité** pour toutes les données ; le service worker les met en
-cache 10 minutes.
-
-**Plateformes de streaming supportées :**
+Sur la fiche d’un anime ou d’un manga, un bouton en bas à gauche ouvre la même œuvre sur l’autre
+base. AniList fait la correspondance des identifiants, il n’y a donc pas de recherche par titre
+entre MAL et AniList.
 
 <table>
 <tr>
-<td align="center" width="16%"><img src="icons/platforms/voiranime.png" width="36"><br><b>Voiranime</b></td>
-<td align="center" width="16%"><img src="icons/platforms/crunchyroll.png" width="36"><br><b>Crunchyroll</b></td>
-<td align="center" width="16%"><img src="icons/platforms/adkami.png" width="36"><br><b>ADKami</b></td>
-<td align="center" width="16%"><img src="icons/platforms/adn.webp" width="36"><br><b>ADN</b></td>
-<td align="center" width="16%"><img src="icons/platforms/gumgum.png" width="36"><br><b>Gum Gum</b></td>
-<td align="center" width="16%">🎬<br><b>Mavanimes</b></td>
+<td width="50%"><img src="docs/screenshots/switcher-anilist.png" alt="Fiche AniList de Tensei Shitara Slime Datta Ken, avec le bouton MyAnimeList en bas à gauche"></td>
+<td width="50%"><img src="docs/screenshots/switcher-myanimelist.png" alt="La même œuvre sur MyAnimeList, avec le bouton AniList en bas à gauche"></td>
+</tr>
+<tr>
+<td align="center"><sub>Sur AniList, le bouton mène à la fiche MyAnimeList.</sub></td>
+<td align="center"><sub>Sur MyAnimeList, il ramène à AniList.</sub></td>
 </tr>
 </table>
 
-**Mode édition** – depuis la popup, il permet de corriger à la main l’URL associée à un
-anime mal détecté, ou de l’ignorer complètement. Les corrections sont conservées en local
-(`chrome.storage.local`) et réutilisées ensuite.
+Sur MyAnimeList, le bouton apparaît aussi hors de la fiche : sur un sujet du forum (l’œuvre est
+lue dans le fil d’Ariane) et sur la liste des discussions d’un titre. Sur Nautiljon, qui n’a pas
+d’identifiant commun avec les deux autres, l’œuvre est cherchée par ses titres et les deux
+boutons s’affichent côte à côte.
 
-### Navigation entre bases de données
+## Sur les sites de streaming
 
-Sur **MyAnimeList**, **AniList** et **Nautiljon**, un bouton permet de sauter d’une base à
-l’autre pour la même œuvre (animes comme mangas), avec recherche automatique de la
-correspondance.
-
-Sur MyAnimeList, le bouton AniList apparaît aussi hors de la fiche : sur un sujet du
-forum (l’œuvre est lue dans le fil d’Ariane du haut de page) et sur la liste des
-discussions d’un titre.
-
-### Mavanimes
-
-Le support le plus poussé, en plus des boutons :
-
-- Barre de recherche intégrée
-- Navigation entre épisodes (boutons flottants ← / →, l’existence de l’épisode est vérifiée avant affichage)
-- Bouton 📋 de retour à la liste des épisodes
-
-### YouTube
-
-| Option | Ce qu’elle fait |
-|---|---|
-| **Lecture fluide des vidéos** | Recharge **une seule fois** une page vidéo qui démarre figée (play/pause immédiat, timer bloqué à 0). Chaque ID n’est rechargé qu’une fois, mémorisé en `sessionStorage` – anti-boucle garanti. |
-| **Auto-scroll des Shorts** | Passe au Short suivant à la fin de la lecture. Paramétrable : nombre de replays avant de scroller (0–50) et délai avant scroll (0–10 000 ms). |
-
-### Twitch
-
-- Collecte automatique des **channel points** (la bulle est cliquée toute seule)
-- Page **Statistiques** dédiée : total collecté, détail par chaîne, historique, suivi en temps réel
-
-### Bypass vérification d’âge
-
-Port sur Chromium de deux projets Firefox/Tampermonkey – l’API
-`webRequest.filterResponseData()` dont ils dépendent n’existe pas sur Chromium, elle est
-remplacée par des règles `declarativeNetRequest` et des content scripts en *MAIN world*.
+Sur la page d’un anime, trois boutons apparaissent : MyAnimeList, AniList et une fiche
+d’information (bannière, affiche, genres, prochain épisode, synopsis, liens). Le titre est lu
+d’abord dans le JSON-LD de la page, sinon dans le DOM ; les données viennent d’AniList et le
+service worker les garde dix minutes.
 
 <table>
 <tr>
-<td align="center" width="12%"><img src="icons/platforms/reddit.png" width="30"><br>Reddit<br><sub>posts NSFW</sub></td>
-<td align="center" width="12%"><img src="icons/platforms/aliexpress.ico" width="30"><br>AliExpress<br><sub>flou produits</sub></td>
-<td align="center" width="12%"><img src="icons/platforms/bluesky.png" width="30"><br>Bluesky<br><sub>sensible</sub></td>
-<td align="center" width="12%"><img src="icons/platforms/x.png" width="30"><br>X / Twitter<br><sub>sensible</sub></td>
-<td align="center" width="12%"><img src="icons/platforms/agechecker.ico" width="30"><br>AgeChecker</td>
-<td align="center" width="12%"><img src="icons/platforms/agego.ico" width="30"><br>AgeGO</td>
-<td align="center" width="12%"><img src="icons/platforms/ageverif.png" width="30"><br>AgeVerif</td>
-<td align="center" width="12%"><img src="icons/platforms/veriff.ico" width="30"><br>Veriff</td>
+<td align="center" width="20%"><img src="icons/platforms/voiranime.png" width="36" alt=""><br>Voiranime</td>
+<td align="center" width="20%"><img src="icons/platforms/crunchyroll.png" width="36" alt=""><br>Crunchyroll</td>
+<td align="center" width="20%"><img src="icons/platforms/adkami.png" width="36" alt=""><br>ADKami</td>
+<td align="center" width="20%"><img src="icons/platforms/adn.webp" width="36" alt=""><br>ADN</td>
+<td align="center" width="20%"><img src="icons/platforms/gumgum.png" width="36" alt=""><br>Gum Gum Streaming</td>
 </tr>
 </table>
 
-Un toggle maître plus un sous-toggle par site. Le statut du bypass X (hooks installés,
-erreurs) est consultable dans la popup quand l’onglet actif est X ; une pastille sur la page
-elle-même est disponible en option (désactivée par défaut).
+Voiranime est reconnu sous ses différents domaines (`v5.voiranime.com`, `v6.voiranime.com`,
+`voiranime.cx`, `voir-anime.to`). Quand un anime est mal reconnu, le mode édition de la popup permet de corriger
+à la main la fiche associée ou d’ignorer l’anime ; la correction reste en local et sert aux
+visites suivantes.
 
-> 📖 Détail des mécanismes, correspondance avec l’upstream et limites connues :
-> **[`scripts/avb/README.md`](scripts/avb/README.md)**
+Mavanimes a en plus une barre de recherche, des flèches pour passer d’un épisode à l’autre
+(l’épisode visé est vérifié avant d’afficher la flèche) et un bouton de retour à la liste.
 
-### Confort général
+## Lecteur vidéo
 
-- Réautorise le défilement quand une page force `overflow: hidden` sur le `<body>`
-- Retire les overlays de consentement cookies / 18+ bloquants
-- Notifications *toast* discrètes pour les actions de l’extension
+Sur une page d’épisode Voiranime, l’extension s’installe dans le lecteur, même quand il vient
+d’un autre domaine :
 
----
+- pendant les six premières minutes, un bouton « Passer l’opening » avance de 85 secondes ;
+- 95 secondes avant la fin, une carte « Épisode suivant » lance un compte à rebours de 10
+  secondes, puis ouvre l’épisode suivant ;
+- la touche <kbd>S</kbd> appuie sur le bouton affiché, l’un ou l’autre ; une petite touche verte
+  le rappelle sur chacun ;
+- à l’épisode suivant, la lecture repart seule. Si le navigateur refuse le son sans un clic,
+  elle repart en muet et un bouton « Activer le son » apparaît. Un bouton en haut du lecteur
+  remet le plein écran, que le navigateur ne rend qu’après un clic.
 
-## Interfaces
+Les durées et l’enchaînement automatique se règlent dans la section « Lecteur vidéo » des
+paramètres.
 
-| Page | Rôle |
+## YouTube et Twitch
+
+Sur YouTube, certaines vidéos démarrent figées, le compteur bloqué à 0. L’option « Lecture
+fluide des vidéos » recharge la page une fois à l’arrivée sur chaque vidéo, ce qui repart d’un état propre ; une
+vidéo déjà rechargée dans l’onglet ne l’est plus. Le défilement automatique
+des Shorts passe au suivant à la fin de la lecture, après un nombre de relectures (0 à 50) et un
+délai (jusqu’à 10 s) réglables.
+
+Sur Twitch, les points de chaîne sont récupérés dès que le coffre apparaît. La page « Récompenses
+Twitch » donne le total, le détail par chaîne et l’historique.
+
+## Vérification d’âge
+
+C’est le portage sur Chromium de deux projets écrits pour Firefox et Tampermonkey. L’API
+`webRequest.filterResponseData()` sur laquelle ils reposent n’existe pas sur Chromium : elle est
+remplacée par des règles `declarativeNetRequest` et des content scripts qui tournent dans la page
+(*MAIN world*).
+
+<table>
+<tr>
+<td align="center" width="12%"><img src="icons/platforms/reddit.png" width="30" alt=""><br>Reddit<br><sub>posts NSFW</sub></td>
+<td align="center" width="12%"><img src="icons/platforms/aliexpress.ico" width="30" alt=""><br>AliExpress<br><sub>produits floutés</sub></td>
+<td align="center" width="12%"><img src="icons/platforms/bluesky.png" width="30" alt=""><br>Bluesky<br><sub>contenu sensible</sub></td>
+<td align="center" width="12%"><img src="icons/platforms/x.png" width="30" alt=""><br>X<br><sub>contenu sensible</sub></td>
+<td align="center" width="12%"><img src="icons/platforms/agechecker.ico" width="30" alt=""><br>AgeChecker</td>
+<td align="center" width="12%"><img src="icons/platforms/agego.ico" width="30" alt=""><br>AgeGO</td>
+<td align="center" width="12%"><img src="icons/platforms/ageverif.png" width="30" alt=""><br>AgeVerif</td>
+<td align="center" width="12%"><img src="icons/platforms/veriff.ico" width="30" alt=""><br>Veriff</td>
+</tr>
+</table>
+
+Un interrupteur général et un par site. Sur X, la popup montre l’état du contournement (hooks
+installés, erreurs) quand l’onglet actif est sur X ; une pastille sur la page elle-même existe en
+option. Le fonctionnement site par site, la correspondance avec les projets d’origine et les
+limites connues sont dans [`scripts/avb/README.md`](scripts/avb/README.md).
+
+## Les pages de l’extension
+
+| Page | Contenu |
 |---|---|
-| **Popup** | Point d’entrée : ce qu’on peut faire sur l’onglet ouvert (correction de fiche sur un site d’anime, statut X), état des modules actifs, outils |
-| **Paramètres** | Tous les réglages, groupés en sections repliables |
-| **Gestionnaire d’animes** | Fiches corrigées à la main et animes ignorés |
-| **Récompenses Twitch** | Points récupérés, classement par chaîne |
-| **À propos** | Version, chiffres, permissions, réinitialisation |
-| **Testeur de toasts** | Outil de dev, visible seulement en mode développeur |
+| Popup | Ce qu’on peut faire sur l’onglet ouvert (corriger la fiche d’un anime, état du contournement sur X), raccourcis vers les autres pages |
+| Paramètres | Tous les réglages, en sections repliables : apparence, animes, lecteur vidéo, YouTube, Twitch, vérification d’âge, avancé |
+| Gestionnaire d’animes | Les fiches corrigées à la main et les animes ignorés |
+| Récompenses Twitch | Points récupérés, classement par chaîne |
+| À propos | Version, chiffres, permissions, réinitialisation |
+| Testeur de toasts | Outil de développement, visible seulement en mode développeur |
 
-Toutes les pages partagent le même système de design (`styles/base.css`) : encre et or,
-thème automatique, clair ou sombre, un seul jeu d’icônes (`interfaces/ui.js`).
-
----
-
-## Configuration
-
-Accessible via la popup → **Paramètres**, ou par la page d’options de l’extension.
-
-**Apparence** – thème (automatique, clair, sombre) et notifications sur les pages.
-
-**Animes** – boutons MyAnimeList et AniList, animation, et un toggle par plateforme de
-streaming.
-
-**YouTube** – lecture fluide, auto-scroll des Shorts, replays et délai.
-
-**Twitch** – récupération automatique des rewards.
-
-**Vérification d’âge** – toggle maître + un par site.
-
-**Avancé** – mode développeur : fait apparaître les outils de test (testeur de toasts) dans
-la popup et dans les paramètres.
-
----
+Toutes partagent le même système de design (`styles/base.css`) : encre et or, thème clair ou
+sombre selon le système, un seul jeu d’icônes (`interfaces/ui.js`).
 
 ## Raccourcis clavier
 
-| Raccourci | Action | Où |
+| Touche | Action | Où |
 |---|---|---|
-| <kbd>Ctrl</kbd> + <kbd>←</kbd> / <kbd>→</kbd> | Épisode précédent / suivant | Mavanimes |
+| <kbd>S</kbd> | Passer l’opening, ou lancer l’épisode suivant | Lecteur vidéo |
+| <kbd>Ctrl</kbd> + <kbd>←</kbd> / <kbd>→</kbd> | Épisode précédent ou suivant | Mavanimes |
 | <kbd>Ctrl</kbd> + <kbd>L</kbd> | Retour à la liste des épisodes | Mavanimes |
-| <kbd>Échap</kbd> | Fermer le popover d’info / le mode édition | Partout |
+| <kbd>Échap</kbd> | Fermer la fiche d’information, quitter le mode édition | Partout |
 
----
-
-## Architecture
+## Organisation du code
 
 ```
 SorryIDHMoney/
-├── background.js              # Service worker : cache AniList (10 min), routage des actions
-├── manifest.example.json      # Référence versionnée (manifest.json est gitignored)
+├── background.js              # Service worker : cache AniList, routage des messages
+├── manifest.example.json      # Référence versionnée (manifest.json est ignoré par git)
+├── docs/screenshots/          # Captures du README
 ├── fonts/                     # Bricolage Grotesque (titres et marque, licence OFL)
 ├── icons/
-│   ├── brand/                 # Logo : symbole, icône, versions horizontales (SVG)
+│   ├── brand/                 # Logo : symbole, icône, versions horizontales (SVG)
 │   └── platforms/             # Logos des plateformes (PNG, SVG, WebP, ICO)
-├── interfaces/                # Pages HTML de l'extension + leurs scripts
-├── libs/                      # Modules partagés (toast-manager…)
+├── interfaces/                # Pages de l'extension et leurs scripts
+├── libs/                      # Modules partagés (toasts)
 ├── scripts/
-│   ├── utils.js               # Boutons, popover info, mode édition, animations
-│   ├── anime-cache-manager.js # URL personnalisées et animes ignorés (storage.local)
-│   ├── *-content.js           # Un content script par plateforme
-│   └── avb/                   # Bypass vérification d'âge (+ son propre README)
-│       └── spoofs/            # SDK des vérificateurs, remplacés via DNR
-├── styles/                    # base.css (système de design) + une feuille par interface
-└── tools/                     # Synchro des skills (Node, sans deps)
+│   ├── utils.js               # Boutons, fiche d'information, mode édition
+│   ├── anime-cache-manager.js # Fiches corrigées et animes ignorés (storage.local)
+│   ├── player-companion.js    # Passer l'opening, épisode suivant (chaque frame)
+│   ├── episode-handoff.js     # Côté page d'épisode : épisode suivant, reprise
+│   ├── *-content.js           # Un content script par site
+│   └── avb/                   # Vérification d'âge (avec son propre README)
+│       └── spoofs/            # SDK des vérificateurs, remplacés par des règles DNR
+├── styles/                    # base.css (système de design) et une feuille par page
+└── tools/                     # Synchro des skills (Node, sans dépendance)
 ```
 
-**Permissions demandées :** `storage`, `unlimitedStorage`, `activeTab`, `scripting`,
-`declarativeNetRequest`, `tabs` et `host_permissions: <all_urls>` – requis pour
-que les règles DNR de redirection s’appliquent quel que soit le site qui intègre un
-vérificateur d’âge.
-
----
+Permissions demandées : `storage`, `unlimitedStorage`, `activeTab`, `scripting`,
+`declarativeNetRequest`, `tabs`, et `<all_urls>` en hôte : sans elle, les règles de
+vérification d’âge ne s’appliqueraient pas sur tous les sites qui intègrent un vérificateur.
 
 ## Développement
 
-Aucune étape de build, aucune dépendance : le code est chargé tel quel par le navigateur.
-Après modification, recharger l’extension depuis `chrome://extensions`.
+Le navigateur charge le code tel quel. Après une modification, recharger l’extension depuis
+`chrome://extensions`.
 
-**Conventions du projet :**
+- Les content scripts écrivent dans la console avec un préfixe : `[NomPlateforme]`.
+- AniList est la source des données sur les animes.
+- Chaque plateforme a son interrupteur dans les paramètres, lu au début de son `main()`.
+- `manifest.json` étant ignoré par git, toute modification se reporte dans
+  `manifest.example.json`.
 
-- Les content scripts loguent avec un préfixe explicite – `[NomPlateforme]`
-- **AniList est la source de vérité** pour les données anime
-- Toute nouvelle plateforme doit avoir son toggle dans les options, vérifié en début de `main()`
-- `manifest.json` étant *gitignored*, toujours mettre à jour `manifest.example.json` en parallèle
-
-> 📖 **[`AGENTS.md`](AGENTS.md)** documente le processus complet d’ajout d’une plateforme de
-> streaming, étape par étape (inspection du DOM, logo, content script, manifest, toggle).
-
----
-
-## Contribution
-
-Les contributions sont les bienvenues – bugs, idées de fonctionnalités, pull requests.
-Pour une nouvelle plateforme, suivre le processus décrit dans
-[`AGENTS.md`](AGENTS.md).
-
----
+L’ajout d’une plateforme de streaming (inspection du DOM, logo, content script, manifest,
+interrupteur) est décrit pas à pas dans [`AGENTS.md`](AGENTS.md). Les pull requests sont les
+bienvenues.
 
 ## Licence
 
 MIT.
-
----
 
 <div align="center">
 <sub>Fait avec trop de temps libre et pas beaucoup d’argent.</sub>
