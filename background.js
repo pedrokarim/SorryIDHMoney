@@ -424,9 +424,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       goToNextEpisode(sender).then(sendResponse, () => sendResponse(false));
       return true;
     case "playerCommand":
-      // Vient de la page (bouton « Reprendre ») : relayé au lecteur, dans son iframe.
-      if (sender.tab?.id != null && message.command === "play") {
-        broadcastToTab(sender.tab.id, { action: "playerCommand", command: "play" });
+      // Vient de la page (bouton « Reprendre », touche S) ou d'une frame sans
+      // bouton : relayé à toutes les frames de l'onglet, lecteur compris.
+      if (sender.tab?.id != null && (message.command === "play" || message.command === "skip")) {
+        broadcastToTab(sender.tab.id, { action: "playerCommand", command: message.command });
       }
       return false;
     case "disableConsoleClear":

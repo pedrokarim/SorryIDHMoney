@@ -6,12 +6,15 @@
  * du service worker, qui le transmet au compagnon de lecteur
  * (player-companion.js) de la même tab.
  *
- * Après un enchaînement, le plein écran est perdu : le navigateur exige un
- * geste de l'utilisateur pour y revenir. La page nouvellement chargée pose
- * alors un grand bouton « Reprendre » sur le lecteur : un clic, et on repart
- * en plein écran.
+ * Après un enchaînement, la lecture repart seule (player-companion.js), mais
+ * le plein écran est perdu : le navigateur exige un geste de l'utilisateur
+ * pour y revenir. La page nouvellement chargée pose alors un bouton
+ * « Reprendre en plein écran » en haut du lecteur, sans le recouvrir.
  */
 import { BRAND } from './brand.js';
+
+/** Durée d'affichage du bouton « Reprendre en plein écran ». */
+const RESUME_VISIBLE_MS = 20000;
 
 /**
  * Enregistre la page d'épisode. Renvoie `refresh()`, à rappeler quand
@@ -60,32 +63,37 @@ function showResume(frame, label) {
   const overlay = document.createElement('div');
   overlay.setAttribute('data-sorryidhmoney', 'resume');
   const root = overlay.attachShadow({ mode: 'closed' });
+  // Le lecteur repart tout seul (player-companion.js) : rien ne le recouvre,
+  // seul un bouton reste en haut, le temps de revenir en plein écran.
   root.innerHTML = `
     <style>
-      :host { all: initial; position: absolute; z-index: 2147483646; }
-      .veil {
-        position: absolute; inset: 0; display: grid; place-items: center;
-        padding: 16px; background: rgba(23, 19, 31, 0.62);
-        font-family: ${BRAND.font}; color: ${BRAND.text};
-        backdrop-filter: blur(3px); cursor: pointer;
+      :host { all: initial; position: absolute; z-index: 2147483646; pointer-events: none; }
+      .bar {
+        position: absolute; top: 14px; left: 0; right: 0;
+        display: flex; justify-content: center; padding: 0 14px;
+        font-family: ${BRAND.font};
       }
       button {
-        display: inline-flex; align-items: center; gap: 12px; max-width: 100%;
-        padding: 16px 26px; border: 0; border-radius: 12px;
+        pointer-events: auto;
+        display: inline-flex; align-items: center; gap: 10px; max-width: 100%; min-width: 0;
+        padding: 10px 18px; border: 0; border-radius: 10px;
         background: ${BRAND.gold}; color: ${BRAND.onGold};
-        font: 700 18px/1.2 ${BRAND.font}; cursor: pointer;
+        font: 700 15px/1.2 ${BRAND.font}; cursor: pointer;
         box-shadow: ${BRAND.shadow};
+        animation: rise 0.35s ease-out;
         transition: transform 0.15s, background 0.15s;
       }
       button:hover, button:focus-visible { background: ${BRAND.goldHover}; transform: scale(1.03); outline: none; }
-      svg { width: 22px; height: 22px; flex: none; }
-      small { display: block; font-weight: 500; font-size: 13px; opacity: 0.75; }
-      .text { text-align: left; min-width: 0; overflow-wrap: anywhere; }
+      svg { width: 18px; height: 18px; flex: none; }
+      small { font-weight: 500; font-size: 13px; opacity: 0.75; white-space: nowrap; }
+      .text { min-width: 0; overflow-wrap: anywhere; }
+      @keyframes rise { from { opacity: 0; transform: translateY(-8px); } }
+      @media (prefers-reduced-motion: reduce) { button { animation: none; } }
     </style>
-    <div class="veil">
+    <div class="bar">
       <button type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z" fill="currentColor"/></svg>
-        <span class="text">Reprendre en plein écran<small></small></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="text">Reprendre en plein écran</span><small></small>
       </button>
     </div>`;
   root.querySelector('small').textContent = label ? `Épisode ${label}` : '';
@@ -102,14 +110,17 @@ function showResume(frame, label) {
   holder.appendChild(overlay);
 
   const close = () => {
+    clearTimeout(timer);
     observer.disconnect();
     overlay.remove();
     document.removeEventListener('keydown', onKey, true);
   };
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey, true);
+  // Personne n'a voulu du plein écran : le bouton s'efface.
+  const timer = setTimeout(close, RESUME_VISIBLE_MS);
 
-  root.querySelector('.veil').addEventListener('click', () => {
+  root.querySelector('button').addEventListener('click', () => {
     delegateFullscreen(frame);
     chrome.runtime.sendMessage({ action: 'playerCommand', command: 'play' }, () => void chrome.runtime.lastError);
     close();

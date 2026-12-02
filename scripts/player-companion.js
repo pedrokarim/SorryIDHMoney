@@ -11,6 +11,11 @@
  *      content script de plateforme a enregistrée (voir episode-handoff.js).
  * Sur n'importe quel autre site, il ne fait donc qu'un querySelector.
  *
+ * Raccourci : la touche S (comme sur Netflix) appuie sur le bouton affiché,
+ * « Passer l'opening » ou « Lancer » l'épisode suivant. La frame qui a le
+ * focus n'est pas toujours celle du bouton : sans bouton chez elle, elle
+ * relaie la touche par le service worker à toutes les frames de l'onglet.
+ *
  * L'interface vit dans un Shadow DOM fermé, montée dans l'élément plein écran
  * quand il y en a un : c'est la seule façon d'apparaître au-dessus du lecteur
  * en plein écran.
@@ -95,11 +100,14 @@
   chrome.runtime.onMessage.addListener((message) => {
     if (message.action === 'playerContextChanged') {
       // La page d'épisode s'est (ré)enregistrée après notre première demande.
-      if (!document.querySelector('video')) return;
+      // Une frame sans vidéo (la page elle-même) ne fait que relayer la touche S.
+      if (!document.querySelector('video')) return listenToKeys();
       contextRequested = false;
       requestContext();
     } else if (message.action === 'playerCommand' && message.command === 'play') {
       tryAutoplay();
+    } else if (message.action === 'playerCommand' && message.command === 'skip') {
+      pressShown();
     }
   });
 
@@ -220,6 +228,7 @@
     }
     document.addEventListener('ended', onEnded, true);
     document.addEventListener('fullscreenchange', () => ui && mount(), true);
+    listenToKeys();
     const video = [...document.querySelectorAll('video')].find(isEpisode);
     if (video) update(video);
   }
@@ -268,6 +277,60 @@
     } else {
       stopCountdown(s);
     }
+  }
+
+  /* ── Raccourci clavier ────────────────────────────────────────────────── */
+
+  const SKIP_KEY = 'KeyS';
+  let keysListened = false;
+
+  function listenToKeys() {
+    if (keysListened) return;
+    keysListened = true;
+    // Phase de capture sur window : on passe avant les raccourcis du lecteur.
+    window.addEventListener('keydown', onKeyDown, true);
+  }
+
+  function isTyping(target) {
+    return target instanceof HTMLElement
+      && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+  }
+
+  function onKeyDown(event) {
+    if (event.code !== SKIP_KEY || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (isTyping(event.target)) return;
+    if (pressShown()) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    // Le bouton est peut-être dans une autre frame de l'onglet.
+    try {
+      chrome.runtime.sendMessage({ action: 'playerCommand', command: 'skip' }, () => void chrome.runtime.lastError);
+    } catch {
+      // Extension rechargée : plus de service worker pour relayer.
+    }
+  }
+
+  /** Appuie sur le bouton affiché dans cette frame. Rend vrai s'il y en avait un. */
+  function pressShown() {
+    if (!ui || !current) return false;
+    if (!ui.skip.hidden) {
+      skipOpening();
+      return true;
+    }
+    if (!ui.card.hidden && !ui.next.disabled) {
+      goNext(stateOf(current));
+      return true;
+    }
+    return false;
+  }
+
+  function skipOpening() {
+    if (!current) return;
+    stateOf(current).skipUsed = true;
+    current.currentTime = Math.min(current.currentTime + settings.playerSkipSeconds, current.duration - 1);
+    update(current);
   }
 
   /* ── Compte à rebours de l'épisode suivant ────────────────────────────── */
@@ -340,23 +403,70 @@
   ].join(',');
 
   let autoplayDone = false;
+  let autoplayAttempts = 0;
+  let unmuteTarget = null;
 
-  function tryAutoplay(attempt = 0) {
-    if (autoplayDone) return;
-    const video = document.querySelector('video');
+  /** La vidéo de l'épisode, à défaut la plus grande de la frame. */
+  function mainVideo() {
+    const videos = [...document.querySelectorAll('video')];
+    return videos.find(isEpisode)
+      || videos.sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight)[0]
+      || null;
+  }
+
+  /*
+   * La page vient d'enchaîner : on relance la lecture sans attendre de clic.
+   * Le lecteur n'est pas forcément prêt (pas de source tant qu'on n'a pas
+   * appuyé sur son gros bouton lecture) : on réessaie une vingtaine de
+   * secondes, en appuyant de temps en temps sur ce bouton.
+   */
+  function tryAutoplay() {
+    if (autoplayDone || autoplayAttempts > 40) return;
+    const attempt = autoplayAttempts++;
+    const video = mainVideo();
     if (video && video.readyState >= 1) {
       autoplayDone = true;
-      if (video.paused) video.play().catch(() => { autoplayDone = false; });
+      startPlayback(video);
       return;
     }
-    // Lecteur pas encore initialisé : son gros bouton lecture le démarre.
-    if (attempt === 2) document.querySelector(PLAY_BUTTONS)?.click();
-    if (attempt < 20) setTimeout(() => tryAutoplay(attempt + 1), 500);
+    if (attempt % 4 === 2) document.querySelector(PLAY_BUTTONS)?.click();
+    setTimeout(tryAutoplay, 500);
+  }
+
+  /*
+   * Sans geste de l'utilisateur dans le lecteur, le navigateur peut refuser une
+   * lecture avec le son. Une lecture muette, elle, est toujours permise : on la
+   * lance, et un bouton rend le son au premier clic (le clic vaut geste).
+   */
+  function startPlayback(video) {
+    if (!video.paused) return;
+    const retry = () => {
+      autoplayDone = false;
+      setTimeout(tryAutoplay, 1000);
+    };
+    video.play().catch((error) => {
+      if (error?.name !== 'NotAllowedError') return retry();
+      video.muted = true;
+      video.play().then(() => showUnmute(video), retry);
+    });
+  }
+
+  function showUnmute(video) {
+    ensureUi();
+    ui.unmute.hidden = false;
+    unmuteTarget = video;
+    video.addEventListener('volumechange', function onVolume() {
+      if (video.muted) return;
+      ui.unmute.hidden = true;
+      video.removeEventListener('volumechange', onVolume);
+    });
   }
 
   /* ── Interface ────────────────────────────────────────────────────────── */
 
   const SKIP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l9 7-9 7z" fill="currentColor"/><path d="M19 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  const SOUND_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  const KEY = '<kbd class="key" title="Raccourci : touche S">S</kbd>';
   const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z" fill="currentColor"/></svg>';
 
   const STYLE = `
@@ -386,6 +496,26 @@
       transform: translateY(-1px);
     }
     .skip svg { width: 1em; height: 1em; flex: none; }
+
+    /* Touche du raccourci, posée sur le bouton qu'elle déclenche. */
+    .key {
+      display: inline-grid; place-items: center; flex: none;
+      min-width: 1.5em; height: 1.5em; padding: 0 0.35em;
+      font: 700 0.75em/1 ui-monospace, "Cascadia Mono", Consolas, monospace;
+      color: #0b2b1a; background: #3ddc84; border-radius: 5px;
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.22);
+    }
+
+    .unmute {
+      position: absolute; left: 4%; bottom: 15%;
+      display: inline-flex; align-items: center; gap: 0.6em;
+      padding: 0.7em 1.2em;
+      font-size: clamp(13px, 1.25vw, 20px); font-weight: 600;
+      color: #17131f; background: #ffc233; border: 0; border-radius: 8px;
+      animation: rise 0.35s ease-out;
+    }
+    .unmute:hover, .unmute:focus-visible { filter: brightness(1.06); outline: 2px solid #f5f1e8; outline-offset: 2px; }
+    .unmute svg { width: 1.1em; height: 1.1em; flex: none; }
     .skip .amount { font-weight: 500; opacity: 0.7; font-variant-numeric: tabular-nums; }
 
     .card {
@@ -438,7 +568,7 @@
     .stay:hover, .stay:focus-visible { background: rgba(245, 241, 232, 0.12); outline: none; }
 
     @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
-    @media (prefers-reduced-motion: reduce) { .skip, .card { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .skip, .card, .unmute { animation: none; } }
   `;
 
   function ensureUi() {
@@ -450,13 +580,14 @@
     root.innerHTML = `
       <style>${STYLE}</style>
       <div class="layer">
-        <button class="skip" type="button" hidden>${SKIP_ICON}<span>Passer l’opening</span><span class="amount"></span></button>
+        <button class="skip" type="button" hidden>${SKIP_ICON}<span>Passer l’opening</span><span class="amount"></span>${KEY}</button>
+        <button class="unmute" type="button" hidden>${SOUND_ICON}<span>Activer le son</span></button>
         <section class="card" role="dialog" aria-label="Épisode suivant" hidden>
           <p class="eyebrow">Épisode suivant</p>
           <p class="title"></p>
           <p class="series" hidden></p>
           <div class="actions">
-            <button class="next" type="button">${PLAY_ICON}<span>Lancer</span><span class="hint" hidden></span></button>
+            <button class="next" type="button">${PLAY_ICON}<span>Lancer</span><span class="hint" hidden></span>${KEY}</button>
             <button class="stay" type="button">Voir le générique</button>
           </div>
         </section>
@@ -471,6 +602,7 @@
       series: root.querySelector('.series'),
       next: root.querySelector('.next'),
       nextHint: root.querySelector('.next .hint'),
+      unmute: root.querySelector('.unmute'),
       stay: root.querySelector('.stay'),
     };
 
@@ -479,12 +611,12 @@
       root.addEventListener(type, (e) => e.stopPropagation());
     }
 
-    ui.skip.addEventListener('click', () => {
-      if (!current) return;
-      const s = stateOf(current);
-      s.skipUsed = true;
-      current.currentTime = Math.min(current.currentTime + settings.playerSkipSeconds, current.duration - 1);
-      update(current);
+    ui.skip.addEventListener('click', skipOpening);
+    ui.unmute.addEventListener('click', () => {
+      ui.unmute.hidden = true;
+      if (!unmuteTarget) return;
+      unmuteTarget.muted = false;
+      if (unmuteTarget.paused) unmuteTarget.play().catch(() => {});
     });
     ui.next.addEventListener('click', () => current && goNext(stateOf(current)));
     ui.stay.addEventListener('click', () => {
