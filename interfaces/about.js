@@ -8,9 +8,7 @@ const PERMISSION_LABELS = {
   activeTab: ['link', "Agir sur l'onglet ouvert à la demande"],
   scripting: ['code', 'Ajouter les boutons sur les sites'],
   declarativeNetRequest: ['shield', 'Contourner les vérifications d’âge'],
-  alarms: ['clock', 'Programmer les publications'],
   tabs: ['list', 'Lire l’adresse des onglets'],
-  debugger: ['wrench', 'Débogueur du pont navigateur (si autorisé)'],
 };
 
 const manifest = chrome.runtime.getManifest();

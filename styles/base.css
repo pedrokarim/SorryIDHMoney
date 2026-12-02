@@ -789,17 +789,6 @@ button.row:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.input-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.input-row > .input {
-  flex: 1;
-}
-
 .search {
   position: relative;
   display: flex;
@@ -1044,45 +1033,6 @@ button.row:hover {
 
 .note.warn {
   color: var(--warn);
-}
-
-.cmd {
-  display: block;
-  padding: 8px 10px;
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  overflow-wrap: anywhere;
-  user-select: all;
-}
-
-.tag-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.tag-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 4px 4px 10px;
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-  min-width: 0;
-}
-
-.tag-item span {
-  flex: 1;
-  min-width: 0;
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .app-footer {

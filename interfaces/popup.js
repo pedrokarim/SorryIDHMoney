@@ -1,6 +1,6 @@
 /* ── Pas de saut à l'ouverture ─────────────────────────────────────────────
  *
- * Les panneaux « Publication X » et « Pont navigateur » dépendent de
+ * Quelques lignes de la popup (lien de dev, récompenses Twitch) dépendent de
  * `chrome.storage`, qui ne répond qu'après le premier affichage : la popup
  * s'ouvrait courte, puis s'allongeait d'un coup et tout descendait.
  *
@@ -9,7 +9,7 @@
  * que ce soit. Les vraies valeurs arrivent ensuite et remplacent l'instantané,
  * presque toujours à l'identique.
  */
-const SNAPSHOT_IDS = ['xposter-panel', 'nav-xposter', 'browser-bridge-panel', 'nav-browser-bridge', 'dev-link', 'twitch-summary'];
+const SNAPSHOT_IDS = ['dev-link', 'twitch-summary'];
 const SNAPSHOT_PREFIX = 'popupSnapshot:';
 
 function saveSnapshot(id) {
@@ -46,14 +46,6 @@ const { el, icon, formatNumber } = window.UI;
 function setBadge(node, kind, text) {
   node.className = 'badge' + (kind ? ' ' + kind : '');
   node.textContent = text;
-}
-
-/** Rafraîchit en continu tant que la popup reste ouverte. */
-function live(refresh, everyMs = 3000) {
-  refresh();
-  const timer = setInterval(refresh, everyMs);
-  window.addEventListener('pagehide', () => clearInterval(timer));
-  chrome.storage.onChanged.addListener(refresh);
 }
 
 /* ── En-tête et pied ─────────────────────────────────────────────────────── */
@@ -189,129 +181,3 @@ function showXcomStatus(tab) {
     }));
   });
 }
-
-/* ── Publication X : état du pont et dernières publications ────────────────
- *
- * Le panneau reste caché si le module est décoché : une extension qui affiche
- * en permanence des rubriques inactives finit par ne plus rien dire.
- *
- * « Connecté » se déduit de la date du dernier échange réussi, pas d'un
- * booléen : si le serveur local s'arrête sans prévenir, un booléen resterait
- * à vrai. Au-delà de deux tours de sonde sans nouvelles, le pont est tombé.
- */
-(function xposterPanel() {
-  const LOST_AFTER_MS = 150000; // 2 tours de sonde + marge
-  // Les valeurs d'`etat` sont celles du stockage (module XPoster).
-  const STATES = {
-    'en attente': ['warn', 'programmé'],
-    prepare: ['ok', 'préparé'],
-    publie: ['ok', 'publié'],
-    echec: ['err', 'échec'],
-    manquee: ['err', 'manquée'],
-    'confie a X': ['ok', 'chez X'],
-  };
-
-  const formatWhen = (ms) => {
-    const d = new Date(ms);
-    return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) +
-      ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  };
-
-  function render(cfg, local) {
-    const panel = document.getElementById('xposter-panel');
-    document.getElementById('nav-xposter').hidden = !cfg.enableXPoster;
-    panel.hidden = !cfg.enableXPoster;
-    if (cfg.enableXPoster) {
-      // Relus à chaque rendu : l'instantané reposé à l'ouverture a remplacé
-      // le contenu du panneau, les nœuds d'avant n'existent plus.
-      const badge = document.getElementById('xposter-badge');
-      const summary = document.getElementById('xposter-summary');
-      const recent = document.getElementById('xposter-recent');
-
-      const contact = local.xposterDernierContact || 0;
-      const alive = Date.now() - contact < LOST_AFTER_MS;
-      setBadge(badge, alive ? 'ok' : 'err', alive ? 'Pont connecté' : 'Pont absent');
-
-      const queue = local.xposterFile || [];
-      const waiting = queue.filter((p) => p.etat === 'en attente');
-      summary.textContent = alive
-        ? `${waiting.length} en attente · dernier échange ${formatWhen(contact)}`
-        : contact
-          ? `Hors ligne · dernier échange ${formatWhen(contact)}`
-          : 'Jamais connecté – le serveur local tourne-t-il ?';
-
-      const latest = [...queue]
-        .sort((a, b) => (b.execute || b.quand || 0) - (a.execute || a.quand || 0))
-        .slice(0, 4);
-      recent.replaceChildren(...latest.map((p) => {
-        const [kind, label] = STATES[p.etat] || ['', p.etat];
-        const li = el('li');
-        li.title = `${formatWhen(p.execute || p.quand)}${p.rapport?.erreur ? ' – ' + p.rapport.erreur : ''}`;
-        li.append(el('span', 'badge ' + kind, label), el('span', 'truncate', (p.texte || '').replace(/\s+/g, ' ') || '(sans texte)'));
-        return li;
-      }));
-      if (!latest.length) recent.replaceChildren(el('li', 'muted', 'Aucune publication.'));
-    }
-    saveSnapshot('xposter-panel');
-    saveSnapshot('nav-xposter');
-  }
-
-  live(() => {
-    chrome.storage.sync.get({ enableXPoster: false }, (cfg) => {
-      chrome.storage.local.get({ xposterDernierContact: 0, xposterFile: [] }, (local) => render(cfg, local));
-    });
-  });
-})();
-
-/* ── Pont navigateur : état du pont et dernières lectures ──────────────────
- *
- * Même logique que le panneau de publication : caché si le module est coupé,
- * « connecté » déduit de la date du dernier échange. Une sonde dure au plus
- * vingt secondes, d'où un seuil bien plus court que pour la publication X.
- */
-(function browserBridgePanel() {
-  const LOST_AFTER_MS = 45000;
-  const LABELS = {
-    read: 'lecture', query: 'éléments', screenshot: 'capture', network: 'réseau',
-    inspect: 'inspection', storage: 'stockage', fetch: 'requête', open: 'ouverture',
-    close: 'fermeture', tabs: 'onglets',
-  };
-  const formatTime = (ms) => new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-
-  function render(cfg, local) {
-    const panel = document.getElementById('browser-bridge-panel');
-    document.getElementById('nav-browser-bridge').hidden = !cfg.enableBrowserBridge;
-    panel.hidden = !cfg.enableBrowserBridge;
-    if (cfg.enableBrowserBridge) {
-      const badge = document.getElementById('browser-bridge-badge');
-      const summary = document.getElementById('browser-bridge-summary');
-      const recent = document.getElementById('browser-bridge-recent');
-
-      const alive = Date.now() - local.browserBridgeLastContact < LOST_AFTER_MS;
-      setBadge(badge, alive ? 'ok' : '', alive ? 'Pont connecté' : 'Pont absent');
-
-      const history = local.browserBridgeHistory;
-      summary.textContent = history.length
-        ? `${history.length} ordre(s) au journal · dernier à ${formatTime(history[0].at)}`
-        : "Aucune lecture pour l'instant.";
-
-      recent.replaceChildren(...history.slice(0, 4).map((entry) => {
-        const li = el('li');
-        li.title = entry.ok ? entry.summary : entry.error;
-        li.append(
-          el('span', 'badge ' + (entry.ok ? 'ok' : 'err'), LABELS[entry.action] || entry.action),
-          el('span', 'truncate', entry.host || '–'),
-        );
-        return li;
-      }));
-    }
-    saveSnapshot('browser-bridge-panel');
-    saveSnapshot('nav-browser-bridge');
-  }
-
-  live(() => {
-    chrome.storage.sync.get({ enableBrowserBridge: false }, (cfg) => {
-      chrome.storage.local.get({ browserBridgeLastContact: 0, browserBridgeHistory: [] }, (local) => render(cfg, local));
-    });
-  });
-})();

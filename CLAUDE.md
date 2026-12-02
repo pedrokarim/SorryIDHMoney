@@ -29,17 +29,16 @@ les lit là directement. Claude Code lit `.claude/skills/`, où
 `node tools/sync-skills.js` pose un lien vers chacun (à relancer après un
 clone ou l'ajout d'un skill).
 
-- **Nos skills sont versionnés** : `browser-bridge`, `fetch-logo`. Chacun est
+- **Nos skills sont versionnés** : `fetch-logo`. Chacun est
   autorisé nommément dans `.gitignore` (`!/.agents/skills/<nom>/`) : un nouveau
   skill à nous doit y être ajouté, sinon il reste local.
 - **Les skills tiers ne le sont pas** : ils sont listés dans `skills-lock.json`
   et s'installent en local avec `npx skills experimental_install`. Tout le
   reste de `.agents/skills/` est ignoré.
 - Un skill utile hors de ce dépôt déclare `metadata: scope: global` dans son
-  en-tête (c'est le cas de `browser-bridge`) ; `node tools/sync-skills.js
-  --global` le lie alors aussi dans `~/.claude/skills` et `~/.agents/skills`.
-  Il appelle les outils du dépôt par `SORRYIDHMONEY_HOME` (définie par ce même
-  `--global`) : jamais de chemin de la machine dans un fichier versionné.
+  en-tête ; `node tools/sync-skills.js --global` le lie alors aussi dans
+  `~/.claude/skills` et `~/.agents/skills`. Jamais de chemin de la machine
+  dans un fichier versionné.
 
 ## Ajout d'une nouvelle plateforme de streaming
 

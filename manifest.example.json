@@ -19,9 +19,7 @@
     "activeTab",
     "scripting",
     "declarativeNetRequest",
-    "alarms",
-    "tabs",
-    "debugger"
+    "tabs"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -185,16 +183,6 @@
         "scripts/avb/xcom-bridge.js"
       ],
       "run_at": "document_start"
-    },
-    {
-      "matches": [
-        "https://x.com/*",
-        "https://twitter.com/*"
-      ],
-      "js": [
-        "scripts/xposter-content.js"
-      ],
-      "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [

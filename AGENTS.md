@@ -27,17 +27,16 @@ les lit là directement. Claude Code lit `.claude/skills/`, où
 `node tools/sync-skills.js` pose un lien vers chacun (à relancer après un
 clone ou l'ajout d'un skill).
 
-- **Nos skills sont versionnés** : `browser-bridge`, `fetch-logo`. Chacun est
+- **Nos skills sont versionnés** : `fetch-logo`. Chacun est
   autorisé nommément dans `.gitignore` (`!/.agents/skills/<nom>/`) : un nouveau
   skill à nous doit y être ajouté, sinon il reste local.
 - **Les skills tiers ne le sont pas** : ils sont listés dans `skills-lock.json`
   et s'installent en local avec `npx skills experimental_install`. Tout le
   reste de `.agents/skills/` est ignoré.
 - Un skill utile hors de ce dépôt déclare `metadata: scope: global` dans son
-  en-tête (c'est le cas de `browser-bridge`) ; `node tools/sync-skills.js
-  --global` le lie alors aussi dans `~/.claude/skills` et `~/.agents/skills`.
-  Il appelle les outils du dépôt par `SORRYIDHMONEY_HOME` (définie par ce même
-  `--global`) : jamais de chemin de la machine dans un fichier versionné.
+  en-tête ; `node tools/sync-skills.js --global` le lie alors aussi dans
+  `~/.claude/skills` et `~/.agents/skills`. Jamais de chemin de la machine
+  dans un fichier versionné.
 
 ## Ajout d'une nouvelle plateforme de streaming
 
@@ -181,171 +180,10 @@ Les fonctions, constantes, variables, champs et clés sont en **anglais**. Les
 commentaires, les messages de log et les textes affichés restent en
 **français**. C'est la règle du poste, elle n'a pas d'exception ici.
 
-Le module XPoster a longtemps été le seul du dépôt à porter des identifiants
-français. Ce n'était pas un choix : le module est né comme ça le 19/08, et
-chaque session s'est alignée dessus au lieu de le signaler. Corrigé le 24/08.
-
-**Le piège est mécanique, pas théorique** : on écrit un commentaire en
-français, et le nom de la variable suit la langue de la phrase qu'on vient
-d'écrire. « la boîte d'horaire » donne `const boite` trois mots plus loin. Ça
-s'est produit trois commits de suite, y compris juste après le renommage.
-
-Avant de commiter une modification de `scripts/xposter-*.js` :
-
-```
-python tools/check-identifiers.py
-```
-
-Il découpe chaque fichier en zones code / commentaire / chaîne, ne signale que
-la première, et sort en erreur si un identifiant français subsiste.
-
-**Ce qu'il laisse volontairement passer** — les noms qui franchissent une
-frontière et ne se renomment donc pas d'un seul côté : les clés de
-`chrome.storage` (`xposterToken`, `xposterFile`…), les champs de la charge et
-du rapport (`texte`, `quand`, `publier`, `etat`, `rapport`…), et les noms
-d'action du pont (`programmer`, `lister`, `capturer`…), qui sont les
-sous-commandes tapées à la main. Leur passage à l'anglais demande une
-migration du stockage et une mise à jour simultanée du CLI, du serveur, des
-deux interfaces et de la documentation externe. C'est un chantier à part,
-pas une ligne de plus.
-
-## Module « Publication X »
-
-Prépare, publie ou programme des publications sur x.com depuis un outil local.
-**Coupé par défaut** — il faut cocher la case *et* renseigner un jeton.
-
-### Pièces
-
-- `scripts/xposter-content.js` — remplit le composeur de x.com : texte, images,
-  textes alternatifs, et clic final si autorisé. Ne décide de rien.
-- `scripts/xposter-queue.js` — file d'attente et horloge (`chrome.alarms`).
-  La file vit dans l'extension pour qu'une publication programmée parte même
-  si l'outil qui l'a déposée est éteint.
-- `scripts/xposter-bridge.js` — sonde le serveur local une fois par minute et
-  exécute les ordres reçus.
-- `tools/xposter-server.js` — le serveur local. Écoute sur `127.0.0.1`
-  uniquement, jeton obligatoire.
-- `tools/xposter-cli.js` — dépose un ordre depuis un fichier JSON.
-
-### Trois gardes
-
-1. Module décoché par défaut.
-2. Sans jeton renseigné, l'extension ne contacte même pas le serveur.
-3. Liste blanche d'actions (`ping`, `programmer`, `annuler`, `lister`,
-   `maintenant`) — jamais de code arbitraire.
-
-Et un quatrième, indépendant de ce qu'on envoie : **la publication automatique
-a sa propre case, décochée**. Un ordre peut réclamer `publier: true`, sans
-cette case l'extension prépare et laisse la main.
-
-### Pourquoi un sondage HTTP et pas un WebSocket
-
-En MV3 le service worker est arrêté dès qu'il n'a rien à faire : une connexion
-permanente ne tient pas. Une alarme le réveille chaque minute, il demande s'il
-y a du travail. Une minute d'attente n'a aucune importance pour programmer une
-publication, et ça évite d'implémenter le protocole WebSocket à la main dans un
-projet sans dépendances.
-
-### Ce que le module ne fait pas
-
-Il ne parle pas à l'API de X et ne connaît aucun identifiant : il pilote
-l'interface dans un onglet déjà connecté. C'est contraire aux règles
-d'automatisation de X — le mode « préparer », qui laisse le clic final à
-l'humain, est celui qui reste dans les clous.
-
-## Module « Pont navigateur »
-
-Laisse un outil local lire le web à travers le navigateur : contenu d'une page,
-éléments ciblés, captures, requêtes. **Lecture seule, coupé par défaut.**
-
-### S'en servir (pour un agent)
-
-Quand une requête directe (WebFetch, curl) est refusée ou rend une page vide :
-
-```
-node tools/browser-cli.js read --url <adresse>
-```
-
-Le CLI lit le jeton dans `~/.sorryidhmoney/browser-bridge.json` et démarre le
-serveur s'il ne tourne pas. Le contenu sort en Markdown sur la sortie standard,
-le résumé (titre, longueur, `truncated`) sur la sortie d'erreur. L'en-tête de
-`tools/browser-cli.js` liste toutes les actions et options. Un « site banni »
-est un refus définitif : ne pas chercher à le contourner par un autre chemin.
-
-### Pièces
-
-- `scripts/browser-bridge.js` – la sonde, la liste blanche d'actions, les
-  onglets, les captures et le contrôle des sites bannis.
-- `scripts/browser-page.js` – les relevés injectés dans la page (`readPage`,
-  `queryElements`, `listResources`, `locateElement`, `scrollThrough`,
-  `readStorage`). Chaque fonction est sérialisée : elle ne peut rien utiliser
-  qui vive hors de son propre corps.
-- `scripts/browser-widget.js` – la pastille posée sur la page (Shadow DOM,
-  déplaçable, historique du site au clic). Injectée elle aussi.
-- `scripts/browser-history.js` – le journal (`chrome.storage.local`, clé
-  `browserBridgeHistory`, 300 lignes au plus) et les vignettes de capture.
-- `scripts/browser-debugger.js` – ce que seul `chrome.debugger` sait lire :
-  requêtes complètes, console, capture de page entière.
-- `interfaces/browser-bridge.html` + `.js` – l'écran du journal.
-- `tools/browser-server.js` – le relais local, `127.0.0.1` uniquement, jeton
-  obligatoire. `POST /run` dépose un ordre et retient la requête jusqu'au
-  résultat.
-- `tools/browser-cli.js` – la ligne de commande.
-
-Une seule permission ajoutée au manifeste : `debugger`. Elle ne sert que si
-la case « Autoriser le débogueur » est cochée ; le reste (`tabs`,
-`scripting`, `alarms`, `storage`, `<all_urls>`) y était déjà.
-
-### Sonde longue, et pas une sonde à la minute
-
-Le pont de publication X sonde une fois par minute, ce qui ne gêne pas pour
-programmer un post. Pour lire une page, c'est trop. Ici le serveur retient la
-sonde jusqu'à vingt secondes, ou jusqu'au premier ordre : tant qu'il tourne,
-un ordre part dans la seconde. Chaque tour appelle `chrome.storage`, ce qui
-repousse l'arrêt du worker. Serveur éteint, la boucle s'arrête et une alarme
-retente toutes les trente secondes. Le CLI lance donc le serveur avec
-`--idle 15` : il s'éteint seul, et le worker se rendort.
-
-### Ce qui ne doit pas bouger
-
-- **Aucune action qui modifie** : pas de clic, pas de saisie, pas d'exécution
-  de code reçu. `fetch` reste en GET. La modification, c'est le module
-  Publication X, et il a ses propres gardes.
-- **Les sites bannis se contrôlent dans l'extension**, avant d'ouvrir *et*
-  après chargement (une redirection peut y mener), et `tabs` ne les liste pas.
-- `close` ne referme que les onglets ouverts par le pont
-  (`chrome.storage.session`, clé `browserBridgeTabs`).
-- **Le débogueur et le stockage restent derrière leur case** (`inspect`,
-  `screenshot --full`, `storage`) : ils exposent cookies et jetons. Le
-  débogueur s'attache le temps d'un ordre, n'envoie aucune commande qui
-  agisse sur la page, et se détache toujours, même en cas d'échec.
-- **La pastille ne fait pas partie de la page** : tout nouveau relevé doit
-  ignorer `#sorryidhmoney-bridge-widget`, et une capture la masque d'abord.
-- Le journal ne garde pas le contenu relevé, seulement son poids – sauf une
-  vignette pour les captures.
-
-### Texte posé par CSS
-
-Des sites affichent leurs chiffres par `::before { content: attr(data-x) }`
-pour qu'ils n'existent dans aucun nœud de texte (vu sur streamscharts.com).
-`readPage` en Markdown lit donc aussi `::before` et `::after`. Le format
-`text` s'en tient à `innerText` et ne les voit pas.
-
-### Popup : pas de saut à l'ouverture
+## Popup : pas de saut à l'ouverture
 
 Les panneaux qui dépendent de `chrome.storage` arrivaient après le premier
 affichage et faisaient descendre toute la popup. Leur dernier rendu est gardé
 dans `localStorage` (synchrone) et reposé avant le premier dessin
 (`restoreSnapshots` dans `interfaces/popup.js`). Tout panneau ajouté à la
 popup qui dépend d'une lecture asynchrone doit rejoindre `SNAPSHOT_IDS`.
-
-### Protocole en anglais
-
-Contrairement au pont XPoster, dont les noms français sont figés par
-l'existant, tout est en anglais ici : routes (`/commands`, `/results`, `/run`,
-`/status`), champs (`action`, `payload`, `result`, `error`) et clés de
-stockage (`enableBrowserBridge`, `browserBridgePort`, `browserBridgeToken`,
-`browserBridgeBlockedSites`, `browserBridgeShowWidget`,
-`browserBridgeAllowDebugger`, `browserBridgeAllowStorage`,
-`browserBridgeLastContact`, `browserBridgeHistory`,
-`browserBridgeWidgetPosition`).

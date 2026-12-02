@@ -9,63 +9,27 @@ import {
 // dynamiques + injection MAIN world bsky + ecoute des toggles). Voir scripts/avb/.
 import "./scripts/avb/avb-manager.js";
 
-/*
- * Module « Publication X » — coupe par defaut.
- *
- * Il n'ouvre rien tant que la case n'est pas cochee ET qu'un jeton n'est pas
- * renseigne dans les options. La file d'attente vit dans l'extension pour
- * qu'une publication programmee parte meme si l'outil qui l'a deposee est
- * eteint.
- */
 // Ancien module « Telechargement Facebook », retire : sa regle d en-tetes
 // dynamique survivrait a la mise a jour, on la supprime au demarrage.
 chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: [9101] }).catch(() => {});
 chrome.storage.local.remove("fbFile");
 
-import { poll, installIdlePoll, isIdleAlarm } from "./scripts/xposter-bridge.js";
-import { onAlarm as onXPosterAlarm, cancel as cancelPost, captureComposer, rearm, replay } from "./scripts/xposter-queue.js";
-
-installIdlePoll();
-poll();
-
 /*
- * Module « Pont navigateur » – coupé par défaut, en lecture seule.
- *
- * Même porte d'entrée que la publication X (case + jeton, serveur local sondé
- * par l'extension), mais il ne fait que lire : contenu d'une page, éléments,
- * captures, requêtes. Voir scripts/browser-bridge.js.
+ * Anciens modules « Pont navigateur » et « Publication X », retirés avec leurs
+ * serveurs locaux : on efface leurs réglages, leur journal et leur file. Leurs
+ * alarmes sont parties avec la permission `alarms`, rendue au rechargement.
  */
-import {
-  pump as pumpBrowserBridge,
-  installIdlePoll as installBrowserBridgePoll,
-  isIdleAlarm as isBrowserBridgeAlarm,
-  isSetting as isBrowserBridgeSetting,
-} from "./scripts/browser-bridge.js";
-
-installBrowserBridgePoll();
-pumpBrowserBridge();
-
-chrome.alarms.onAlarm.addListener((alarm) => {
-  if (isBrowserBridgeAlarm(alarm)) {
-    pumpBrowserBridge();
-    return;
-  }
-  // L'alarme de veille rallume le worker et lui fait demander s'il y a du
-  // travail ; les autres alarmes sont des publications programmees.
-  if (isIdleAlarm(alarm)) {
-    poll();
-    return;
-  }
-  onXPosterAlarm(alarm);
-});
-
-chrome.storage.onChanged.addListener((changes, zone) => {
-  if (zone !== "sync") return;
-  if ("enableXPoster" in changes || "xposterPort" in changes || "xposterToken" in changes) {
-    poll();
-  }
-  if (isBrowserBridgeSetting(changes)) pumpBrowserBridge();
-});
+chrome.storage.sync.remove([
+  "enableBrowserBridge", "browserBridgePort", "browserBridgeToken", "browserBridgeBlockedSites",
+  "browserBridgeShowWidget", "browserBridgeAllowDebugger", "browserBridgeAllowStorage",
+  "enableXPoster", "xposterAutoriserPublication", "xposterPort", "xposterToken",
+  "xposterModeProgrammation", "xposterComptes",
+]);
+chrome.storage.local.remove([
+  "browserBridgeLastContact", "browserBridgeHistory", "browserBridgeWidgetPosition",
+  "xposterFile", "xposterDernierContact",
+]);
+chrome.storage.session.remove("browserBridgeTabs");
 
 // Cache mémoire pour éviter de spammer l'API AniList (durée de vie = durée du service worker)
 const apiCache = new Map();
@@ -304,17 +268,8 @@ async function searchAnilistMedia(term, type) {
   return result;
 }
 
-chrome.runtime.onStartup.addListener(() => {
-  pruneExpiredAnilistCache();
-  rearm();
-});
-
-chrome.runtime.onInstalled.addListener(() => {
-  pruneExpiredAnilistCache();
-  // Vaut aussi pour un simple rechargement de l extension : les alarmes sont
-  // parties, la file est restee.
-  rearm();
-});
+chrome.runtime.onStartup.addListener(pruneExpiredAnilistCache);
+chrome.runtime.onInstalled.addListener(pruneExpiredAnilistCache);
 
 // Listen for messages from the content script
 
@@ -484,30 +439,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         addTermToCache(message.cacheKey, message.term);
         console.log("Term added to cache:", message.term);
       }
-      return false;
-    case "xposterCapturer":
-      // Une page de l extension ne peut pas photographier le composeur
-      // elle-meme : elle est l onglet actif au moment ou elle demande.
-      captureComposer()
-        .then((r) => sendResponse({ ok: true, ...r }))
-        .catch((e) => sendResponse({ ok: false, erreur: String(e.message || e) }));
-      return true;
-    case "xposterRelancer":
-      replay(message.id)
-        .then((rapport) => sendResponse({ ok: true, rapport }))
-        .catch((e) => sendResponse({ ok: false, erreur: String(e.message || e) }));
-      return true;
-    case "xposterAnnuler":
-      // Vient de l ecran dedie, pas d une page web : les content scripts ne
-      // connaissent pas cette action.
-      cancelPost(message.id).then(() => sendResponse({ ok: true }));
-      return true;
-    case "openBrowserBridge":
-      // Vient de la pastille posée sur une page : elle ne peut pas ouvrir
-      // elle-même une page de l extension.
-      chrome.tabs.create({
-        url: chrome.runtime.getURL("interfaces/browser-bridge.html"),
-      });
       return false;
     case "openStatsPopup":
       chrome.windows.create({

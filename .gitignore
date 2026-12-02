@@ -10,5 +10,4 @@ manifest.json
 # Skills : seuls les nôtres sont versionnés. Les skills tiers s'installent en
 # local depuis skills-lock.json (npx skills experimental_install).
 /.agents/skills/*
-!/.agents/skills/browser-bridge/
 !/.agents/skills/fetch-logo/

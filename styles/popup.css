@@ -4,26 +4,6 @@
   font-style: italic;
 }
 
-/* Carte de module cliquable : résumé + dernières lignes. */
-.module-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
-  color: var(--text);
-  transition: border-color var(--t-fast), background var(--t-fast);
-}
-
-.module-card:hover {
-  text-decoration: none;
-  border-color: var(--border-strong);
-  background: var(--surface-hover);
-}
-
-.module-card .note {
-  padding: 0;
-}
-
 .mini-list {
   list-style: none;
   display: flex;
