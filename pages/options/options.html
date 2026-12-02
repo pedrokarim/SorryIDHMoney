@@ -19,6 +19,17 @@
       </div>
     </header>
 
+    <nav class="card rows">
+      <a href="../modules/modules.html" class="row">
+        <span class="row-icon"><i data-icon="grid"></i></span>
+        <span class="row-text">
+          <span class="row-label">Modules</span>
+          <span class="row-desc">Fonctions à activer une par une, avec leurs réglages</span>
+        </span>
+        <i data-icon="chevron-right" class="chevron"></i>
+      </a>
+    </nav>
+
     <!-- Apparence -->
     <details class="group" data-group="appearance" open>
       <summary>
@@ -360,7 +371,7 @@
             <span class="row-label">Tags floutés</span>
             <span class="row-desc">Sur les galeries d’images à tags, les vignettes qui portent un de ces tags sont floutées, avec un bouton pour les afficher. Un tag par ligne ; la liste reste dans ce navigateur.</span>
           </span>
-          <textarea class="input blur-tags" id="blur-tags" rows="6" spellcheck="false" autocomplete="off"></textarea>
+          <textarea class="input input-list" id="blur-tags" rows="6" spellcheck="false" autocomplete="off"></textarea>
           <div class="blur-tags-actions">
             <button type="button" class="btn btn-sm" id="blur-tags-import">Importer un fichier .txt</button>
             <input type="file" id="blur-tags-file" accept=".txt,text/plain" hidden>

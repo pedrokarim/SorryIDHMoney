@@ -7,6 +7,10 @@ import {
 // injection dans la page Bluesky, écoute des interrupteurs). Voir age-gate/.
 import "../age-gate/manager.js";
 
+// Espace des modules (modules/) : interrupteurs, start/stop et messages
+// `action: "module"`. Voir modules/README.md.
+import "../modules/host.js";
+
 // Ancien module « Téléchargement Facebook », retiré : sa règle d'en-têtes
 // dynamique survivrait à la mise à jour, on la supprime au démarrage.
 chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: [9101] }).catch(() => {});

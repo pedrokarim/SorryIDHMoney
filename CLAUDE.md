@@ -15,6 +15,7 @@ Extension Chrome MV3 pour enrichir les sites d'anime avec des boutons MAL/AniLis
 - `content/shared/anime-cache-manager.js` — Cache local (`chrome.storage.local`) pour les URLs personnalisées et les animes ignorés.
 - `pages/options/options.html` + `options.js` — Page de configuration avec toggles par plateforme.
 - `manifest.json` — Versionné, identique pour tout le monde : rien de privé n'y entre (aucun site à cacher, aucune donnée personnelle).
+- `modules/` – Espace des modules, des fonctions qu’on active à part (premier : `sharex-exporter/`). `registry.js` les liste ; `host.js`, importé par le service worker, gère l’interrupteur `module.<id>` (storage.sync), appelle `start` / `stop` et route les messages `action: "module"`. La page `pages/modules/` rend les réglages que chaque module déclare (`switch`, `hosts`, `note`). Ajouter un module : `modules/README.md`.
 - `content/tag-blur.js` — Floute les vignettes des galeries d'images selon leurs tags. Chargé partout, il ne fait rien sans grille de vignettes. La liste des tags n'est jamais dans le dépôt : `chrome.storage.local` (`blurTags`), remplie dans Paramètres › Avancé (champ ou import d'un `.txt`).
 
 ### Dossiers
@@ -22,6 +23,7 @@ Extension Chrome MV3 pour enrichir les sites d'anime avec des boutons MAL/AniLis
 - `background/` — Service worker (`index.js`) et ses modules ES (`cache.js`, `list-sync.js`)
 - `content/` — Content scripts, rangés par usage : `shared/` (briques communes : `brand.js`, `utils.js`, `toast-manager.js`…), `streaming/` (un script par site de streaming, `anime-platform.js`, le lecteur), `youtube/`, puis `anime-switcher.js`, `twitch-rewards.js`, `global.js` ; `local/` est privé (ignoré par git)
 - `pages/` — Pages de l'extension, une par dossier (html, js, css ensemble) ; `pages/shared/` porte `base.css` (tout le système de design), `ui.js` et `theme.js`
+- `modules/` – Un dossier par module, plus le registre, l’hôte et les règles de réglage communes (`settings.js`)
 - `age-gate/` — Vérification d'âge : gestionnaire (module du service worker), content scripts, SDK remplacés (`spoofs/`), avec son README
 - `icons/platforms/` — Logos des plateformes (PNG, SVG, WebP, ICO)
 - `icons/brand/` — le logo (symbole, icône, versions horizontales) ; `fonts/` — Bricolage Grotesque

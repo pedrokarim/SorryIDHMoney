@@ -1035,6 +1035,45 @@ button.row:hover {
   color: var(--warn);
 }
 
+/* Note en bas d'une liste de réglages, dans le flux des lignes. */
+.row.note {
+  min-height: 0;
+  padding: 8px 14px 10px;
+  font-size: var(--fs-xs);
+}
+
+/* Zone de texte d'une liste éditable, un élément par ligne. */
+.input.input-list {
+  width: 100%;
+  height: auto;
+  min-height: 120px;
+  padding: 8px 10px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+/* Message d'erreur posé sous un champ. */
+.field-error {
+  font-size: var(--fs-xs);
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+/* Le retour n'a de sens que dans la popup ; la marque, qu'en onglet. */
+.tab-only {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  .popup-only {
+    display: none;
+  }
+
+  .tab-only {
+    display: block;
+  }
+}
+
 .app-footer {
   display: flex;
   align-items: center;
