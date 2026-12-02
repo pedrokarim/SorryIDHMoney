@@ -7,7 +7,6 @@ manifest.json
 /.claude
 .obsidian/
 
-# Skills : seuls les nôtres sont versionnés. Les skills tiers s'installent en
-# local depuis skills-lock.json (npx skills experimental_install).
-/.agents/skills/*
-!/.agents/skills/fetch-logo/
+# Skills tiers, installés en local depuis skills-lock.json
+# (npx skills experimental_install).
+/.agents/skills/

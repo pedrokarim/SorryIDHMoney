@@ -24,21 +24,16 @@ Extension Chrome MV3 pour enrichir les sites d'anime avec des boutons MAL/AniLis
 
 ## Skills (Claude Code et Codex)
 
-Une seule copie de chaque skill, dans `.agents/skills/<nom>/SKILL.md` : Codex
-les lit là directement. Claude Code lit `.claude/skills/`, où
-`node tools/sync-skills.js` pose un lien vers chacun (à relancer après un
-clone ou l'ajout d'un skill).
+Le dépôt ne versionne aucun skill. Les skills tiers du projet sont listés dans
+`skills-lock.json` et s'installent en local avec `npx skills experimental_install`,
+dans `.agents/skills/` (ignoré par git), où Codex les lit. Claude Code lit
+`.claude/skills/` : `node tools/sync-skills.js` y pose un lien vers chacun (à
+relancer après une installation).
 
-- **Nos skills sont versionnés** : `fetch-logo`. Chacun est
-  autorisé nommément dans `.gitignore` (`!/.agents/skills/<nom>/`) : un nouveau
-  skill à nous doit y être ajouté, sinon il reste local.
-- **Les skills tiers ne le sont pas** : ils sont listés dans `skills-lock.json`
-  et s'installent en local avec `npx skills experimental_install`. Tout le
-  reste de `.agents/skills/` est ignoré.
-- Un skill utile hors de ce dépôt déclare `metadata: scope: global` dans son
-  en-tête ; `node tools/sync-skills.js --global` le lie alors aussi dans
-  `~/.claude/skills` et `~/.agents/skills`. Jamais de chemin de la machine
-  dans un fichier versionné.
+Les skills maison viennent du dépôt public
+[`pedrokarim/custom-skills`](https://github.com/pedrokarim/custom-skills),
+installé une fois pour toute la machine. `fetch-logo`, qui récupère le logo d'une
+plateforme, en fait partie ; il ne se recopie pas ici.
 
 ## Ajout d'une nouvelle plateforme de streaming
 
@@ -70,11 +65,9 @@ Script d'inspection standard à exécuter via `evaluate_script` :
 
 #### 2. Télécharger le logo
 
-Stocker dans `icons/platforms/{nom}.png` (ou .svg/.webp/.ico selon dispo).
-Essayer dans l'ordre :
-1. `curl` direct (avec `-A "Mozilla/5.0"` et `-e` referer si besoin)
-2. Si 403/bloqué : via DevTools MCP `evaluate_script` pour fetch en base64 depuis la page elle-même
-3. Si tout échoue : demander à l'utilisateur de le fournir
+Avec le skill `fetch-logo` (dépôt `custom-skills`), dans `icons/platforms/{nom}.png`
+(ou .svg/.webp/.ico selon ce que le site fournit). Si aucune source ne donne
+d'image exploitable, demander le logo à l'utilisateur.
 
 #### 3. Créer le content script
 

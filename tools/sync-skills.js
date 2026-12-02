@@ -2,20 +2,14 @@
 /*
  * sync-skills.js – Rend les skills du dépôt visibles par Claude Code et Codex.
  *
- * Une seule copie de chaque skill, dans `.agents/skills/<nom>/` : c'est là
- * que Codex les lit. Claude Code, lui, lit `.claude/skills/` ; ce script y
- * pose un lien (jonction sous Windows) vers chaque skill de `.agents/skills`.
+ * Les skills du projet sont des skills tiers, listés dans `skills-lock.json` et
+ * installés en local dans `.agents/skills/<nom>/` (`npx skills
+ * experimental_install`) : c'est là que Codex les lit. Claude Code, lui, lit
+ * `.claude/skills/` ; ce script y pose un lien (jonction sous Windows) vers
+ * chaque skill de `.agents/skills`. Les skills maison viennent du dépôt
+ * custom-skills, installé pour toute la machine.
  *
- * Deux familles de skills :
- *   - les nôtres (fetch-logo…) : versionnés dans le dépôt ;
- *   - les tiers : listés dans `skills-lock.json`, installés en local seulement
- *     (`npx skills experimental_install`), jamais versionnés.
- *
- * Usage :
- *   node tools/sync-skills.js            liens du projet (.claude/skills)
- *   node tools/sync-skills.js --global   et aussi, dans ~/.claude/skills et
- *                                        ~/.agents/skills, nos skills qui déclarent
- *                                        `metadata.scope: global` (utilisables partout)
+ * Usage : node tools/sync-skills.js
  *
  * Le script ne supprime jamais un dossier qui contient un vrai skill : s'il
  * trouve à la place d'un lien une copie différente de celle du dépôt, il le
@@ -23,18 +17,11 @@
  */
 
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const SOURCE = path.join(ROOT, '.agents', 'skills');
 const PROJECT_CLAUDE = path.join(ROOT, '.claude', 'skills');
-const GLOBAL_TARGETS = [
-  path.join(os.homedir(), '.claude', 'skills'),
-  path.join(os.homedir(), '.agents', 'skills'),
-];
-
-const withGlobal = process.argv.includes('--global');
 
 function readThirdParty() {
   try {
@@ -43,13 +30,6 @@ function readThirdParty() {
   } catch {
     return new Set();
   }
-}
-
-/** Le skill déclare-t-il `scope: global` dans son en-tête ? */
-function isGlobal(name) {
-  const text = fs.readFileSync(path.join(SOURCE, name, 'SKILL.md'), 'utf8');
-  const header = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  return !!header && /^\s+scope:\s*global\s*$/m.test(header[1]);
 }
 
 function listSkills() {
@@ -122,14 +102,9 @@ const skills = listSkills();
 
 console.log(`Skills dans .agents/skills : ${skills.length}`);
 for (const name of skills) {
-  const kind = thirdParty.has(name) ? 'tiers, local' : 'à nous, versionné';
-  const target = path.join(SOURCE, name);
-  const lines = [`.claude/skills : ${ensureLink(path.join(PROJECT_CLAUDE, name), target)}`];
-  if (withGlobal && !thirdParty.has(name) && isGlobal(name)) {
-    for (const dir of GLOBAL_TARGETS) lines.push(`${dir} : ${ensureLink(path.join(dir, name), target)}`);
-  }
-  console.log(`- ${name} (${kind})`);
-  for (const line of lines) console.log(`    ${line}`);
+  const kind = thirdParty.has(name) ? 'tiers' : 'hors de skills-lock.json';
+  const status = ensureLink(path.join(PROJECT_CLAUDE, name), path.join(SOURCE, name));
+  console.log(`- ${name} (${kind}) : ${status}`);
 }
 
 for (const name of pruneDangling(PROJECT_CLAUDE)) console.log(`- lien mort retiré : .claude/skills/${name}`);
