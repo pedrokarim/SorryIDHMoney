@@ -2,9 +2,6 @@
 // Injecte les boutons AniList / MAL / Info sur les pages Crunchyroll
 // Supporte les pages série (/series/) et épisode (/watch/)
 
-const srcUtils = chrome.runtime.getURL("scripts/utils.js");
-const animeCacheScript = chrome.runtime.getURL("scripts/anime-cache-manager.js");
-
 let animeCache;
 let utils;
 
@@ -96,13 +93,9 @@ async function main() {
     );
     if (!enableCrunchyroll) return;
 
-    const [cacheModule, utilsModule] = await Promise.all([
-      import(animeCacheScript),
-      import(srcUtils),
-    ]);
-
-    animeCache = cacheModule.animeCache;
-    utils = utilsModule;
+    // utils.js et anime-cache-manager.js passent avant ce script (manifest).
+    animeCache = SorryIDHMoney.animeCacheManager.animeCache;
+    utils = SorryIDHMoney.utils;
 
     await animeCache.ensureCacheReady();
     await waitForTitleAndInit();

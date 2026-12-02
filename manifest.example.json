@@ -41,9 +41,10 @@
         "https://m.youtube.com/*"
       ],
       "js": [
+        "scripts/brand.js",
+        "libs/toast-manager.js",
         "scripts/youtube-shorts-autoscroll.js"
       ],
-      "type": "module",
       "run_at": "document_idle"
     },
     {
@@ -82,9 +83,10 @@
         "https://mavanimes.ws/*"
       ],
       "js": [
+        "scripts/anime-cache-manager.js",
+        "scripts/utils.js",
         "scripts/mavanimes-content.js"
-      ],
-      "type": "module"
+      ]
     },
     {
       "matches": [
@@ -94,18 +96,22 @@
         "https://voiranime.cx/*"
       ],
       "js": [
+        "scripts/anime-cache-manager.js",
+        "scripts/utils.js",
+        "scripts/brand.js",
+        "scripts/episode-handoff.js",
         "scripts/voiranime-content.js"
-      ],
-      "type": "module"
+      ]
     },
     {
       "matches": [
         "https://www.crunchyroll.com/*"
       ],
       "js": [
+        "scripts/anime-cache-manager.js",
+        "scripts/utils.js",
         "scripts/crunchyroll-content.js"
       ],
-      "type": "module",
       "run_at": "document_idle"
     },
     {
@@ -113,18 +119,20 @@
         "https://www.adkami.com/*"
       ],
       "js": [
+        "scripts/anime-cache-manager.js",
+        "scripts/utils.js",
         "scripts/adkami-content.js"
-      ],
-      "type": "module"
+      ]
     },
     {
       "matches": [
         "https://animationdigitalnetwork.com/*"
       ],
       "js": [
+        "scripts/anime-cache-manager.js",
+        "scripts/utils.js",
         "scripts/adn-content.js"
       ],
-      "type": "module",
       "run_at": "document_idle"
     },
     {
@@ -132,9 +140,10 @@
         "https://gum-gum-streaming.com/*"
       ],
       "js": [
+        "scripts/anime-cache-manager.js",
+        "scripts/utils.js",
         "scripts/gumgum-content.js"
-      ],
-      "type": "module"
+      ]
     },
     {
       "matches": [
@@ -143,18 +152,19 @@
         "https://www.nautiljon.com/*"
       ],
       "js": [
+        "scripts/utils.js",
         "scripts/anime-switcher-content.js"
-      ],
-      "type": "module"
+      ]
     },
     {
       "matches": [
         "https://www.twitch.tv/*"
       ],
       "js": [
+        "scripts/brand.js",
+        "libs/toast-manager.js",
         "scripts/twitch-rewards-content.js"
-      ],
-      "type": "module"
+      ]
     },
     {
       "matches": [

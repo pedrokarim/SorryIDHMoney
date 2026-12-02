@@ -1,4 +1,4 @@
-import { animeCache } from '../scripts/anime-cache-manager.js';
+const { animeCache } = window.SorryIDHMoney.animeCacheManager;
 
 const { el, icon, pager } = window.UI;
 const PAGE_SIZE = 15;

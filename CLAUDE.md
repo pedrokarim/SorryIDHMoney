@@ -75,10 +75,10 @@ Fichier : `scripts/{nom}-content.js`
 
 Structure standard (copier un existant comme template) :
 ```
-1. Imports (srcUtils + animeCacheScript)
+1. Variables animeCache / utils (remplies depuis SorryIDHMoney dans main())
 2. extractAnimeTitle() — JSON-LD prioritaire, fallback DOM
 3. extractAnilistIdFromUrl() — helper pour le lazy fetch
-4. main() — check toggle config → load modules → init
+4. main() — check toggle config → lit SorryIDHMoney.utils et .animeCacheManager → init
 5. initializeAnimeDetection(title) — addButtons + cache + API
 6. Navigation SPA si nécessaire (pushState/popstate + retry polling)
 ```
@@ -101,11 +101,19 @@ Ajouter dans `manifest.json` ET `manifest.example.json` :
 ```json
 {
   "matches": ["https://www.example.com/*"],
-  "js": ["scripts/example-content.js"],
-  "type": "module"
+  "js": ["scripts/anime-cache-manager.js", "scripts/utils.js", "scripts/example-content.js"]
 }
 ```
 Ajouter `"run_at": "document_idle"` pour les SPA React.
+
+**Scripts partagés** : `utils.js`, `anime-cache-manager.js`, `brand.js`,
+`libs/toast-manager.js` et `episode-handoff.js` sont des scripts classiques qui
+s'inscrivent dans `globalThis.SorryIDHMoney` (`.utils`, `.animeCacheManager`,
+`.brand`, `.toast`, `.episodeHandoff`). On les liste dans `js` **avant** le
+script qui s'en sert (`brand.js` avant `toast-manager.js` et `episode-handoff.js`).
+Jamais de `import()` depuis un content script : le navigateur journalise alors
+un « Unsafe attempt to load URL chrome-extension://… » à chaque page, même
+quand le chargement réussit, et la page Erreurs de l'extension s'en remplit.
 
 #### 5. Ajouter le toggle dans la config
 

@@ -1,9 +1,8 @@
 // Auto-scroll des YouTube Shorts.
 // Détection fin de vidéo via timeupdate (YouTube force video.loop=true).
 // Bouton injecté dans la barre d'actions native de chaque short.
-const toastScript = chrome.runtime.getURL('libs/toast-manager.js');
-let showToast = () => {};
-import(toastScript).then(m => { showToast = m.showToast; }).catch(() => {});
+// libs/toast-manager.js passe avant ce script (manifest).
+const { showToast } = SorryIDHMoney.toast;
 
 const DEFAULTS = {
     enableYoutubeShortsAutoscroll: false,

@@ -3,9 +3,6 @@
 // Supporte les pages série (/video/{id}-{slug}) et épisode (/video/{id}-{slug}/{epId}-episode-{n})
 // ADN est une SPA React — retry polling comme Crunchyroll
 
-const srcUtils = chrome.runtime.getURL("scripts/utils.js");
-const animeCacheScript = chrome.runtime.getURL("scripts/anime-cache-manager.js");
-
 let animeCache;
 let utils;
 
@@ -85,13 +82,9 @@ async function main() {
     );
     if (!enableAdn) return;
 
-    const [cacheModule, utilsModule] = await Promise.all([
-      import(animeCacheScript),
-      import(srcUtils),
-    ]);
-
-    animeCache = cacheModule.animeCache;
-    utils = utilsModule;
+    // utils.js et anime-cache-manager.js passent avant ce script (manifest).
+    animeCache = SorryIDHMoney.animeCacheManager.animeCache;
+    utils = SorryIDHMoney.utils;
 
     await animeCache.ensureCacheReady();
     await waitForTitleAndInit();

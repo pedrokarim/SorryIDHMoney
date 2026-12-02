@@ -6,8 +6,6 @@
 // This code retrieves information about an anime or manga from MyAnimeList or
 // AniList, and adds a custom button to switch between the two platforms.
 
-const srcUtils = chrome.runtime.getURL("scripts/utils.js");
-
 let enableMal = true;
 let enableAnilist = true;
 
@@ -19,9 +17,8 @@ let buttonAnilist = null;
 let navToken = 0;
 
 (async () => {
-  const { addCustomButton, setupAnimationCSS, resetButton } = await import(
-    srcUtils
-  );
+  // utils.js passe avant ce script (manifest).
+  const { addCustomButton, setupAnimationCSS, resetButton } = SorryIDHMoney.utils;
 
   async function getUrlAnilist(id, type) {
     if (isNaN(parseInt(id))) return null;

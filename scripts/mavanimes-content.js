@@ -6,9 +6,6 @@
 // titles based on the user's input in real-time. It uses a function to find a
 // case-insensitive substring in a string.
 
-const srcUtils = chrome.runtime.getURL("scripts/utils.js");
-const animeCacheScript = chrome.runtime.getURL("scripts/anime-cache-manager.js");
-
 let animeCache;
 
 function findCaseInsensitiveSubstring(sourceString, searchString) {
@@ -159,16 +156,10 @@ if ([
   );
   if (!enableMavanimes) return;
 
-  // Charger les modules de manière asynchrone
-  const [cacheModule] = await Promise.all([
-    import(animeCacheScript)
-  ]);
+  // utils.js et anime-cache-manager.js passent avant ce script (manifest).
+  animeCache = SorryIDHMoney.animeCacheManager.animeCache;
 
-  animeCache = cacheModule.animeCache;
-
-  const { addCustomButton, addEditButtons, removeEditButtons, addExitEditButton, enableEditModeOnButtons, addInfoButton, setupAnimationCSS } = await import(
-    srcUtils
-  );
+  const { addCustomButton, addEditButtons, removeEditButtons, addExitEditButton, enableEditModeOnButtons, addInfoButton, setupAnimationCSS } = SorryIDHMoney.utils;
   setupAnimationCSS();
 
   // replace de href par "/" du premier élément (#menu-items li a) sur toute les pages

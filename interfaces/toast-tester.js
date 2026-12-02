@@ -27,7 +27,7 @@ async function sendToastToActiveTab(message, options) {
     }
     // Le script de réception n'est pas posé partout : on l'injecte (il ne
     // s'installe qu'une fois par page).
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['scripts/toast-content.js'] });
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['scripts/brand.js', 'libs/toast-manager.js', 'scripts/toast-content.js'] });
     await chrome.tabs.sendMessage(tab.id, { action: 'showToast', message, options });
   } catch (error) {
     showError('Impossible d’afficher le toast sur cette page.');

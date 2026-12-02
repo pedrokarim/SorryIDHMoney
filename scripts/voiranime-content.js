@@ -3,9 +3,6 @@
 // titles based on the user's input in real-time. It uses a function to find a
 // case-insensitive substring in a string.
 
-const srcUtils = chrome.runtime.getURL("scripts/utils.js");
-const animeCacheScript = chrome.runtime.getURL("scripts/anime-cache-manager.js");
-
 // Modules à charger
 let animeCache;
 let utils;
@@ -65,15 +62,9 @@ async function main() {
 
     setupEpisodeHandoff();
 
-    // Charger tous les modules nécessaires
-    const [cacheModule, utilsModule] = await Promise.all([
-      import(animeCacheScript),
-      import(srcUtils)
-    ]);
-
-    // Assigner les fonctions/objets importés
-    animeCache = cacheModule.animeCache;
-    utils = utilsModule;
+    // utils.js et anime-cache-manager.js passent avant ce script (manifest).
+    animeCache = SorryIDHMoney.animeCacheManager.animeCache;
+    utils = SorryIDHMoney.utils;
 
     // S'assurer que le cache est initialisé
     await animeCache.ensureCacheReady();
@@ -103,7 +94,7 @@ async function setupEpisodeHandoff() {
   };
 
   try {
-    const { registerEpisodePage } = await import(chrome.runtime.getURL("scripts/episode-handoff.js"));
+    const { registerEpisodePage } = SorryIDHMoney.episodeHandoff;
     const handoff = await registerEpisodePage({
       getNext,
       series: extractAnimeTitle() || "",

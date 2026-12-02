@@ -11,61 +11,66 @@
  * pour y revenir. La page nouvellement chargée pose alors un bouton
  * « Reprendre en plein écran » en haut du lecteur, sans le recouvrir.
  */
-import { BRAND } from './brand.js';
+(() => {
+  const ns = (globalThis.SorryIDHMoney ??= {});
+  // Déjà chargé dans cette page (script injecté deux fois) : on garde le premier.
+  if (ns.episodeHandoff) return;
 
-/** Durée d'affichage du bouton « Reprendre en plein écran ». */
-const RESUME_VISIBLE_MS = 20000;
+  const { BRAND } = ns.brand;
 
-/**
- * Enregistre la page d'épisode. Renvoie `refresh()`, à rappeler quand
- * l'épisode suivant change (autre lecteur choisi, par exemple).
- *
- * @param {object} episode
- * @param {() => {url: string, label?: string}|null} episode.getNext Épisode suivant, lu à chaque envoi.
- * @param {string} [episode.series] Nom de la série.
- * @param {() => HTMLIFrameElement|null} [episode.findPlayer] Iframe du lecteur.
- */
-export async function registerEpisodePage({ getNext, series = '', findPlayer = () => null }) {
-  const send = () => new Promise((resolve) => {
-    chrome.runtime.sendMessage({ action: 'registerEpisode', next: getNext(), series }, (response) => {
-      void chrome.runtime.lastError;
-      resolve(response || {});
+  /** Durée d'affichage du bouton « Reprendre en plein écran ». */
+  const RESUME_VISIBLE_MS = 20000;
+
+  /**
+   * Enregistre la page d'épisode. Renvoie `refresh()`, à rappeler quand
+   * l'épisode suivant change (autre lecteur choisi, par exemple).
+   *
+   * @param {object} episode
+   * @param {() => {url: string, label?: string}|null} episode.getNext Épisode suivant, lu à chaque envoi.
+   * @param {string} [episode.series] Nom de la série.
+   * @param {() => HTMLIFrameElement|null} [episode.findPlayer] Iframe du lecteur.
+   */
+  async function registerEpisodePage({ getNext, series = '', findPlayer = () => null }) {
+    const send = () => new Promise((resolve) => {
+      chrome.runtime.sendMessage({ action: 'registerEpisode', next: getNext(), series }, (response) => {
+        void chrome.runtime.lastError;
+        resolve(response || {});
+      });
     });
-  });
 
-  const response = await send();
-  if (response.resume) resumeAfterHandoff(findPlayer, response.label);
-  return { refresh: send };
-}
+    const response = await send();
+    if (response.resume) resumeAfterHandoff(findPlayer, response.label);
+    return { refresh: send };
+  }
 
-/* ── Reprise ─────────────────────────────────────────────────────────────── */
+  /* ── Reprise ─────────────────────────────────────────────────────────────── */
 
-function resumeAfterHandoff(findPlayer, label) {
-  let attempts = 0;
-  const wait = () => {
-    const frame = findPlayer();
-    if (frame) return showResume(frame, label);
-    if (++attempts < 20) setTimeout(wait, 250);
-  };
-  wait();
-}
+  function resumeAfterHandoff(findPlayer, label) {
+    let attempts = 0;
+    const wait = () => {
+      const frame = findPlayer();
+      if (frame) return showResume(frame, label);
+      if (++attempts < 20) setTimeout(wait, 250);
+    };
+    wait();
+  }
 
-function showResume(frame, label) {
-  // On ne touche JAMAIS aux attributs de l'iframe (`allow`, `allowfullscreen`) :
-  // un `allow` posé par-dessus remplace `allowfullscreen`, et les lecteurs qui
-  // redirigent ou s'imbriquent perdent alors le vrai plein écran (ils se
-  // rabattent sur un « plein écran » limité à la fenêtre).
-  frame.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  function showResume(frame, label) {
+    // On ne touche JAMAIS aux attributs de l'iframe (`allow`, `allowfullscreen`) :
+    // un `allow` posé par-dessus remplace `allowfullscreen`, et les lecteurs qui
+    // redirigent ou s'imbriquent perdent alors le vrai plein écran (ils se
+    // rabattent sur un « plein écran » limité à la fenêtre).
+    frame.scrollIntoView({ block: 'center', behavior: 'smooth' });
 
-  const holder = frame.parentElement;
-  if (getComputedStyle(holder).position === 'static') holder.style.position = 'relative';
+    const holder = frame.parentElement;
+    if (getComputedStyle(holder).position === 'static') holder.style.position = 'relative';
 
-  const overlay = document.createElement('div');
-  overlay.setAttribute('data-sorryidhmoney', 'resume');
-  const root = overlay.attachShadow({ mode: 'closed' });
-  // Le lecteur repart tout seul (player-companion.js) : rien ne le recouvre,
-  // seul un bouton reste en haut, le temps de revenir en plein écran.
-  root.innerHTML = `
+    const overlay = document.createElement('div');
+    overlay.setAttribute('data-sorryidhmoney', 'resume');
+    const root = overlay.attachShadow({ mode: 'closed' });
+    // Le lecteur repart tout seul (player-companion.js) : rien ne le recouvre,
+    // seul un bouton reste en haut, le temps de revenir en plein écran.
+    root.innerHTML = `
     <style>
       :host { all: initial; position: absolute; z-index: 2147483646; pointer-events: none; }
       .bar {
@@ -96,57 +101,60 @@ function showResume(frame, label) {
         <span class="text">Reprendre en plein écran</span><small></small>
       </button>
     </div>`;
-  root.querySelector('small').textContent = label ? `Épisode ${label}` : '';
+    root.querySelector('small').textContent = label ? `Épisode ${label}` : '';
 
-  const place = () => {
-    overlay.style.left = `${frame.offsetLeft}px`;
-    overlay.style.top = `${frame.offsetTop}px`;
-    overlay.style.width = `${frame.offsetWidth}px`;
-    overlay.style.height = `${frame.offsetHeight}px`;
-  };
-  place();
-  const observer = new ResizeObserver(place);
-  observer.observe(frame);
-  holder.appendChild(overlay);
+    const place = () => {
+      overlay.style.left = `${frame.offsetLeft}px`;
+      overlay.style.top = `${frame.offsetTop}px`;
+      overlay.style.width = `${frame.offsetWidth}px`;
+      overlay.style.height = `${frame.offsetHeight}px`;
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(frame);
+    holder.appendChild(overlay);
 
-  const close = () => {
-    clearTimeout(timer);
-    observer.disconnect();
-    overlay.remove();
-    document.removeEventListener('keydown', onKey, true);
-  };
-  const onKey = (e) => { if (e.key === 'Escape') close(); };
-  document.addEventListener('keydown', onKey, true);
-  // Personne n'a voulu du plein écran : le bouton s'efface.
-  const timer = setTimeout(close, RESUME_VISIBLE_MS);
+    const close = () => {
+      clearTimeout(timer);
+      observer.disconnect();
+      overlay.remove();
+      document.removeEventListener('keydown', onKey, true);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey, true);
+    // Personne n'a voulu du plein écran : le bouton s'efface.
+    const timer = setTimeout(close, RESUME_VISIBLE_MS);
 
-  root.querySelector('button').addEventListener('click', () => {
-    delegateFullscreen(frame);
-    chrome.runtime.sendMessage({ action: 'playerCommand', command: 'play' }, () => void chrome.runtime.lastError);
-    close();
-  });
-}
+    root.querySelector('button').addEventListener('click', () => {
+      delegateFullscreen(frame);
+      chrome.runtime.sendMessage({ action: 'playerCommand', command: 'play' }, () => void chrome.runtime.lastError);
+      close();
+    });
+  }
 
-/**
- * Le clic vient d'ici, mais c'est au lecteur de passer en plein écran : si la
- * page le faisait sur l'iframe, le lecteur ne le saurait pas et son propre
- * bouton plein écran se dérèglerait. On lui délègue donc ce droit
- * (player-companion.js s'en sert), ce qui demande l'origine exacte de l'iframe :
- * on la lui demande d'abord, le clic reste valable quelques secondes.
- */
-function delegateFullscreen(frame) {
-  const target = frame.contentWindow;
-  if (!target) return;
-  const onHere = (event) => {
-    if (event.source !== target || event.data?.sorryidhmoneyPlayer !== 'here') return;
-    window.removeEventListener('message', onHere);
-    try {
-      target.postMessage({ sorryidhmoneyPlayer: 'fullscreen' }, { targetOrigin: event.origin, delegate: 'fullscreen' });
-    } catch (error) {
-      console.warn(`[SorryIDHMoney] Plein écran non délégué au lecteur :`, error);
-    }
-  };
-  window.addEventListener('message', onHere);
-  setTimeout(() => window.removeEventListener('message', onHere), 1000);
-  target.postMessage({ sorryidhmoneyPlayer: 'who' }, '*');
-}
+  /**
+   * Le clic vient d'ici, mais c'est au lecteur de passer en plein écran : si la
+   * page le faisait sur l'iframe, le lecteur ne le saurait pas et son propre
+   * bouton plein écran se dérèglerait. On lui délègue donc ce droit
+   * (player-companion.js s'en sert), ce qui demande l'origine exacte de l'iframe :
+   * on la lui demande d'abord, le clic reste valable quelques secondes.
+   */
+  function delegateFullscreen(frame) {
+    const target = frame.contentWindow;
+    if (!target) return;
+    const onHere = (event) => {
+      if (event.source !== target || event.data?.sorryidhmoneyPlayer !== 'here') return;
+      window.removeEventListener('message', onHere);
+      try {
+        target.postMessage({ sorryidhmoneyPlayer: 'fullscreen' }, { targetOrigin: event.origin, delegate: 'fullscreen' });
+      } catch (error) {
+        console.warn(`[SorryIDHMoney] Plein écran non délégué au lecteur :`, error);
+      }
+    };
+    window.addEventListener('message', onHere);
+    setTimeout(() => window.removeEventListener('message', onHere), 1000);
+    target.postMessage({ sorryidhmoneyPlayer: 'who' }, '*');
+  }
+
+  ns.episodeHandoff = { registerEpisodePage };
+})();

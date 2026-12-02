@@ -1,12 +1,6 @@
-// Charger le gestionnaire de toasts
-const toastScript = chrome.runtime.getURL('libs/toast-manager.js');
-
-// Créer une fonction pour gérer les toasts
-let showToast;
-
-// Charger le module de toast
-import(toastScript).then(module => {
-    showToast = module.showToast;
+// libs/toast-manager.js passe avant ce script (manifest).
+(() => {
+    const { showToast } = SorryIDHMoney.toast;
 
     let enableTwitchRewards = true;
     let rewardCollectorInterval = null;
@@ -135,4 +129,4 @@ import(toastScript).then(module => {
             });
         }
     }
-}); 
+})();
