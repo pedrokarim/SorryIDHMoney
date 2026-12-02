@@ -1,0 +1,227 @@
+{
+  "manifest_version": 3,
+  "name": "SorryIDHMoney",
+  "description": "Euhh! On a pas beaucoup d'argent ^^",
+  "version": "0.1",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background/index.js",
+    "type": "module"
+  },
+  "permissions": [
+    "storage",
+    "identity",
+    "unlimitedStorage",
+    "activeTab",
+    "scripting",
+    "declarativeNetRequest",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "options_page": "pages/options/options.html",
+  "action": {
+    "default_popup": "pages/popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*"
+      ],
+      "js": [
+        "content/shared/brand.js",
+        "content/shared/toast-manager.js",
+        "content/youtube/shorts-autoscroll.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*"
+      ],
+      "js": [
+        "content/youtube/smooth-playback.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content/global.js",
+        "content/tag-blur.js"
+      ]
+    },
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content/streaming/player-companion.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://mavanimes.cc/*",
+        "https://mavanimes.ws/*"
+      ],
+      "js": [
+        "content/shared/brand.js",
+        "content/shared/anime-cache-manager.js",
+        "content/shared/utils.js",
+        "content/streaming/anime-platform.js",
+        "content/streaming/mavanimes.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://v5.voiranime.com/*",
+        "https://v6.voiranime.com/*",
+        "https://voir-anime.to/*",
+        "https://voiranime.cx/*"
+      ],
+      "js": [
+        "content/shared/brand.js",
+        "content/shared/toast-manager.js",
+        "content/shared/anime-cache-manager.js",
+        "content/shared/utils.js",
+        "content/streaming/anime-platform.js",
+        "content/streaming/episode-handoff.js",
+        "content/streaming/voiranime.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://www.crunchyroll.com/*"
+      ],
+      "js": [
+        "content/shared/brand.js",
+        "content/shared/anime-cache-manager.js",
+        "content/shared/utils.js",
+        "content/streaming/anime-platform.js",
+        "content/streaming/crunchyroll.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.adkami.com/*"
+      ],
+      "js": [
+        "content/shared/brand.js",
+        "content/shared/anime-cache-manager.js",
+        "content/shared/utils.js",
+        "content/streaming/anime-platform.js",
+        "content/streaming/adkami.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://animationdigitalnetwork.com/*"
+      ],
+      "js": [
+        "content/shared/brand.js",
+        "content/shared/anime-cache-manager.js",
+        "content/shared/utils.js",
+        "content/streaming/anime-platform.js",
+        "content/streaming/adn.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://gum-gum-streaming.com/*"
+      ],
+      "js": [
+        "content/shared/brand.js",
+        "content/shared/anime-cache-manager.js",
+        "content/shared/utils.js",
+        "content/streaming/anime-platform.js",
+        "content/streaming/gumgum.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://myanimelist.net/*",
+        "https://anilist.co/*",
+        "https://www.nautiljon.com/*"
+      ],
+      "js": [
+        "content/shared/brand.js",
+        "content/shared/utils.js",
+        "content/anime-switcher.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://www.twitch.tv/*"
+      ],
+      "js": [
+        "content/shared/brand.js",
+        "content/shared/toast-manager.js",
+        "content/twitch-rewards.js"
+      ]
+    },
+    {
+      "matches": [
+        "*://*.reddit.com/*"
+      ],
+      "js": [
+        "age-gate/reddit.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://*.aliexpress.com/*"
+      ],
+      "js": [
+        "age-gate/aliexpress.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ],
+      "js": [
+        "age-gate/xcom-bridge.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "content/shared/*",
+        "content/*",
+        "age-gate/*",
+        "pages/shared/*",
+        "pages/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
+}

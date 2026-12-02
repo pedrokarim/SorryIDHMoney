@@ -21,16 +21,17 @@ L’extension n’est pas sur le Chrome Web Store : elle se charge en mode dév
 ```bash
 git clone https://github.com/pedrokarim/SorryIDHMoney.git
 cd SorryIDHMoney
-cp manifest.example.json manifest.json
 ```
 
 Puis, dans `chrome://extensions` (ou `brave://extensions`, `edge://extensions`) : activer le
 mode développeur, cliquer sur « Charger l’extension non empaquetée » et choisir le dossier du
 dépôt.
 
-`manifest.json` est ignoré par git : c’est ta copie locale. Après un `git pull`, compare-la à
-`manifest.example.json` et reporte les nouvelles entrées (permissions, content scripts), puis
-recharge l’extension ; Chrome ne prend pas les permissions à chaud.
+Après un `git pull`, recharger l’extension : Chrome ne prend pas les nouvelles permissions à
+chaud.
+
+Le dossier `content/local/` est ignoré par git : on y garde ses fichiers privés, comme la
+liste de tags à importer dans les paramètres (section « Avancé »).
 
 ## D’une base à l’autre : MyAnimeList, AniList, Nautiljon
 
@@ -96,6 +97,28 @@ d’un autre domaine :
 Les durées et l’enchaînement automatique se règlent dans la section « Lecteur vidéo » des
 paramètres.
 
+## Progression AniList et MyAnimeList
+
+Chaque utilisateur crée ses propres applications API sur AniList et MyAnimeList, puis colle leurs
+client ID dans la section « Listes » des paramètres : le pas-à-pas, avec captures, est dans le
+[wiki](https://github.com/pedrokarim/SorryIDHMoney/wiki/Connecter-AniList-et-MyAnimeList).
+
+Une fois un compte AniList ou MyAnimeList connecté, une page
+d’épisode Voiranime porte un quatrième bouton, avec le numéro de l’épisode. Il ouvre une fiche
+qui montre la couverture et le titre de l’anime visé, puis la progression actuelle et la
+nouvelle de chaque compte ; rien n’est écrit avant « Marquer comme vu ». Regarder l’épisode 3
+avec une progression à 0 la passe à 3 ; la progression ne baisse jamais. Au dernier épisode,
+l’anime passe en « Terminé ».
+
+Quand le site compte les épisodes à la suite d’une saison à l’autre (épisode 25 d’une saison 2
+dont la saison 1 en a 24), l’extension suit les saisons liées sur AniList et retrouve
+l’épisode 1. Si MyAnimeList découpe la saison en plusieurs fiches, elle suit aussi ses suites.
+Quand aucune lecture ne tombe juste, elle n’écrit rien et le dit.
+
+Une fiche validée une fois à la main est ensuite marquée seule : passer à l’épisode suivant
+avec la carte du lecteur (ou la touche <kbd>S</kbd>) marque l’épisode quitté, et une
+notification donne le résultat sur la page suivante. L’option se coupe dans « Listes ».
+
 ## YouTube et Twitch
 
 Sur YouTube, certaines vidéos démarrent figées, le compteur bloqué à 0. L’option « Lecture
@@ -130,7 +153,7 @@ remplacée par des règles `declarativeNetRequest` et des content scripts qui to
 Un interrupteur général et un par site. Sur X, la popup montre l’état du contournement (hooks
 installés, erreurs) quand l’onglet actif est sur X ; une pastille sur la page elle-même existe en
 option. Le fonctionnement site par site, la correspondance avec les projets d’origine et les
-limites connues sont dans [`scripts/avb/README.md`](scripts/avb/README.md).
+limites connues sont dans [`age-gate/README.md`](age-gate/README.md).
 
 ## Les pages de l’extension
 
@@ -143,8 +166,8 @@ limites connues sont dans [`scripts/avb/README.md`](scripts/avb/README.md).
 | À propos | Version, chiffres, permissions, réinitialisation |
 | Testeur de toasts | Outil de développement, visible seulement en mode développeur |
 
-Toutes partagent le même système de design (`styles/base.css`) : encre et or, thème clair ou
-sombre selon le système, un seul jeu d’icônes (`interfaces/ui.js`).
+Toutes partagent le même système de design (`pages/shared/base.css`) : encre et or, thème clair ou
+sombre selon le système, un seul jeu d’icônes (`pages/shared/ui.js`).
 
 ## Raccourcis clavier
 
@@ -159,28 +182,34 @@ sombre selon le système, un seul jeu d’icônes (`interfaces/ui.js`).
 
 ```
 SorryIDHMoney/
-├── background.js              # Service worker : cache AniList, routage des messages
-├── manifest.example.json      # Référence versionnée (manifest.json est ignoré par git)
+├── manifest.json
+├── background/                # Service worker (modules ES)
+│   ├── index.js               # Cache AniList, routage des messages, enchaînement des épisodes
+│   ├── cache.js               # Cache persistant (storage.local)
+│   └── list-sync.js           # Comptes AniList / MAL et progression
+├── content/                   # Scripts posés dans les sites
+│   ├── shared/                # Marque, boutons et fiche info (utils.js), toasts, fiches corrigées
+│   ├── streaming/             # Un script par site, anime-platform.js (commun), lecteur vidéo
+│   ├── youtube/               # Shorts en continu, lecture fluide
+│   ├── anime-switcher.js      # MyAnimeList, AniList, Nautiljon
+│   ├── twitch-rewards.js      # Points de chaîne Twitch
+│   ├── global.js              # Correctif de défilement commun à tous les sites
+│   ├── tag-blur.js            # Flou des vignettes selon leurs tags (liste dans les paramètres)
+│   └── local/                 # Fichiers privés (ignoré par git)
+├── pages/                     # Pages de l'extension, une par dossier (html, js, css)
+│   └── shared/                # base.css (système de design), ui.js (icônes), theme.js
+├── age-gate/                  # Vérification d'âge (avec son propre README)
+│   └── spoofs/                # SDK des vérificateurs, remplacés par des règles DNR
 ├── docs/screenshots/          # Captures du README
 ├── fonts/                     # Bricolage Grotesque (titres et marque, licence OFL)
 ├── icons/
 │   ├── brand/                 # Logo : symbole, icône, versions horizontales (SVG)
 │   └── platforms/             # Logos des plateformes (PNG, SVG, WebP, ICO)
-├── interfaces/                # Pages de l'extension et leurs scripts
-├── libs/                      # Modules partagés (toasts)
-├── scripts/
-│   ├── utils.js               # Boutons, fiche d'information, mode édition
-│   ├── anime-cache-manager.js # Fiches corrigées et animes ignorés (storage.local)
-│   ├── player-companion.js    # Passer l'opening, épisode suivant (chaque frame)
-│   ├── episode-handoff.js     # Côté page d'épisode : épisode suivant, reprise
-│   ├── *-content.js           # Un content script par site
-│   └── avb/                   # Vérification d'âge (avec son propre README)
-│       └── spoofs/            # SDK des vérificateurs, remplacés par des règles DNR
-├── styles/                    # base.css (système de design) et une feuille par page
 └── tools/                     # Synchro des skills (Node, sans dépendance)
 ```
 
-Permissions demandées : `storage`, `unlimitedStorage`, `activeTab`, `scripting`,
+Permissions demandées : `storage`, `unlimitedStorage`, `identity` (fenêtre de connexion à
+AniList et MyAnimeList), `activeTab`, `scripting`,
 `declarativeNetRequest`, `tabs`, et `<all_urls>` en hôte : sans elle, les règles de
 vérification d’âge ne s’appliqueraient pas sur tous les sites qui intègrent un vérificateur.
 
@@ -192,8 +221,6 @@ Le navigateur charge le code tel quel. Après une modification, recharger l’ex
 - Les content scripts écrivent dans la console avec un préfixe : `[NomPlateforme]`.
 - AniList est la source des données sur les animes.
 - Chaque plateforme a son interrupteur dans les paramètres, lu au début de son `main()`.
-- `manifest.json` étant ignoré par git, toute modification se reporte dans
-  `manifest.example.json`.
 
 L’ajout d’une plateforme de streaming (inspection du DOM, logo, content script, manifest,
 interrupteur) est décrit pas à pas dans [`AGENTS.md`](AGENTS.md). Les pull requests sont les

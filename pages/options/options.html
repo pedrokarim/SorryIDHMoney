@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paramètres – SorryIDHMoney</title>
+  <script src="../shared/theme.js"></script>
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <a href="../popup/popup.html" class="icon-btn popup-only" title="Retour" aria-label="Retour"><i data-icon="arrow-left"></i></a>
+      <img class="brand-mark tab-only" src="../../icons/brand/icon.svg" alt="">
+      <div class="app-header-title">
+        <h1>Paramètres</h1>
+        <span class="subtitle">Enregistrés à chaque changement</span>
+      </div>
+    </header>
+
+    <!-- Apparence -->
+    <details class="group" data-group="appearance" open>
+      <summary>
+        <span class="group-icon"><i data-icon="palette"></i></span>
+        <span class="group-text">
+          <span class="group-title">Apparence</span>
+          <span class="group-desc">Thème et notifications</span>
+        </span>
+        <i data-icon="chevron-right" class="chevron"></i>
+      </summary>
+      <div class="group-body rows">
+        <label class="row" for="theme">
+          <span class="row-text"><span class="row-label">Thème</span></span>
+          <select class="select" id="theme">
+            <option value="auto">Automatique</option>
+            <option value="light">Clair</option>
+            <option value="dark">Sombre</option>
+          </select>
+        </label>
+        <label class="row">
+          <span class="row-text">
+            <span class="row-label">Notifications sur les pages</span>
+            <span class="row-desc">Petits messages en haut à droite (rewards Twitch, auto-scroll…)</span>
+          </span>
+          <span class="switch"><input type="checkbox" id="enable-toasts"><span class="track"></span></span>
+        </label>
+      </div>
+    </details>
+
+    <!-- Animes -->
+    <details class="group" data-group="anime" open>
+      <summary>
+        <span class="group-icon"><i data-icon="film"></i></span>
+        <span class="group-text">
+          <span class="group-title">Animes</span>
+          <span class="group-desc">Boutons MyAnimeList et AniList sur les sites de streaming</span>
+        </span>
+        <i data-icon="chevron-right" class="chevron"></i>
+      </summary>
+      <div class="group-body rows">
+        <label class="row">
+          <span class="row-icon"><img src="../../icons/platforms/myanimelist.png" alt=""></span>
+          <span class="row-text"><span class="row-label">Bouton MyAnimeList</span></span>
+          <span class="switch"><input type="checkbox" id="enable-mal"><span class="track"></span></span>
+        </label>
+        <label class="row">
+          <span class="row-icon"><img src="../../icons/platforms/anilist.svg" alt=""></span>
+          <span class="row-text"><span class="row-label">Bouton AniList</span></span>
+          <span class="switch"><input type="checkbox" id="enable-anilist"><span class="track"></span></span>
+        </label>
+        <label class="row">
+          <span class="row-icon"><i data-icon="sparkles"></i></span>
+          <span class="row-text">
+            <span class="row-label">Animer les boutons</span>
+            <span class="row-desc">Petite animation à l'apparition</span>
+          </span>
+          <span class="switch"><input type="checkbox" id="switcher-animations"><span class="track"></span></span>
+        </label>
+        <div class="row row-heading"><span class="section-title">Plateformes de streaming</span></div>
+        <label class="row">
+          <span class="row-icon"><img src="../../icons/platforms/voiranime.png" alt=""></span>
+          <span class="row-text"><span class="row-label">Voiranime</span></span>
+          <span class="switch"><input type="checkbox" id="enable-voiranime"><span class="track"></span></span>
+        </label>
+        <label class="row">
+          <span class="row-icon"><img src="../../icons/platforms/crunchyroll.png" alt=""></span>
+          <span class="row-text"><span class="row-label">Crunchyroll</span></span>
+          <span class="switch"><input type="checkbox" id="enable-crunchyroll"><span class="track"></span></span>
+        </label>
+        <label class="row">
+          <span class="row-icon"><img src="../../icons/platforms/adkami.png" alt=""></span>
+          <span class="row-text"><span class="row-label">ADKami</span></span>
+          <span class="switch"><input type="checkbox" id="enable-adkami"><span class="track"></span></span>
+        </label>
+        <label class="row">
+          <span class="row-icon"><img src="../../icons/platforms/adn.webp" alt=""></span>
+          <span class="row-text"><span class="row-label">ADN</span></span>
+          <span class="switch"><input type="checkbox" id="enable-adn"><span class="track"></span></span>
+        </label>
+        <label class="row">
+          <span class="row-icon"><img src="../../icons/platforms/gumgum.png" alt=""></span>
+          <span class="row-text"><span class="row-label">Gum Gum Streaming</span></span>
+          <span class="switch"><input type="checkbox" id="enable-gumgum"><span class="track"></span></span>
+        </label>
+        <p class="row note">Les plateformes sont prises en compte au prochain chargement de la page.</p>
+      </div>
+    </details>
+
+    <!-- Lecteur vidéo -->
+    <details class="group" data-group="player">
+      <summary>
+        <span class="group-icon"><i data-icon="play"></i></span>
+        <span class="group-text">
+          <span class="group-title">Lecteur vidéo</span>
+          <span class="group-desc">Passer l’opening, enchaîner les épisodes</span>
+        </span>
+        <i data-icon="chevron-right" class="chevron"></i>
+      </summary>
+      <div class="group-body rows">
+        <label class="row">
+          <span class="row-text">
+            <span class="row-label">Bouton « Passer l’opening »</span>
+            <span class="row-desc">Pendant les 6 premières minutes de l’épisode · touche S</span>
+          </span>
+          <span class="switch"><input type="checkbox" id="enable-player-skip-opening"><span class="track"></span></span>
+        </label>
+        <label class="row sub" for="player-skip-seconds">
+          <span class="row-text"><span class="row-label wrap">Saut (secondes)</span></span>
+          <input type="number" class="input input-num" id="player-skip-seconds" min="10" max="300" step="5">
+        </label>
+        <label class="row">
+          <span class="row-text">
+            <span class="row-label">Carte « Épisode suivant »</span>
+            <span class="row-desc">Apparaît pendant le générique de fin</span>
+          </span>
+          <span class="switch"><input type="checkbox" id="enable-player-next-episode"><span class="track"></span></span>
+        </label>
+        <label class="row sub" for="player-next-threshold">
+          <span class="row-text"><span class="row-label wrap">Secondes avant la fin</span></span>
+          <input type="number" class="input input-num" id="player-next-threshold" min="10" max="600" step="5">
+        </label>
+        <label class="row sub">
+          <span class="row-text">
+            <span class="row-label">Enchaîner automatiquement</span>
+            <span class="row-desc">Sinon, la carte attend un clic ou la touche S</span>
+          </span>
+          <span class="switch"><input type="checkbox" id="player-auto-next"><span class="track"></span></span>
+        </label>
+        <label class="row sub" for="player-auto-next-delay">
+          <span class="row-text"><span class="row-label wrap">Compte à rebours (secondes)</span></span>
+          <input type="number" class="input input-num" id="player-auto-next-delay" min="3" max="60" step="1">
+        </label>
+        <p class="row note">Sur les lecteurs de Voiranime, en plein écran comme dans la page. Après un enchaînement, un clic sur « Reprendre » relance le plein écran : le navigateur l’exige.</p>
+      </div>
+    </details>
+
+    <!-- YouTube -->
+    <details class="group" data-group="youtube">
+      <summary>
+        <span class="group-icon"><img src="../../icons/platforms/youtube.png" alt=""></span>
+        <span class="group-text">
+          <span class="group-title">YouTube</span>
+          <span class="group-desc">Lecture fluide et défilement automatique des Shorts</span>
+        </span>
+        <i data-icon="chevron-right" class="chevron"></i>
+      </summary>
+      <div class="group-body rows">
+        <label class="row">
+          <span class="row-text">
+            <span class="row-label">Lecture fluide des vidéos</span>
+            <span class="row-desc">Évite les à-coups au changement de qualité</span>
+          </span>
+          <span class="switch"><input type="checkbox" id="enable-yt-smooth-playback"><span class="track"></span></span>
+        </label>
+        <label class="row">
+          <span class="row-text">
+            <span class="row-label">Défilement automatique des Shorts</span>
+            <span class="row-desc">Passe au Short suivant à la fin de la lecture</span>
+          </span>
+          <span class="switch"><input type="checkbox" id="enable-yt-shorts-autoscroll"><span class="track"></span></span>
+        </label>
+        <label class="row sub" for="yt-shorts-replay-count">
+          <span class="row-text"><span class="row-label wrap">Relectures avant de passer</span></span>
+          <input type="number" class="input input-num" id="yt-shorts-replay-count" min="0" max="50" step="1">
+        </label>
+        <label class="row sub" for="yt-shorts-scroll-delay">
+          <span class="row-text"><span class="row-label wrap">Délai avant de passer (ms)</span></span>
+          <input type="number" class="input input-num" id="yt-shorts-scroll-delay" min="0" max="10000" step="100">
+        </label>
+      </div>
+    </details>
+
+    <!-- Twitch -->
+    <details class="group" data-group="twitch">
+      <summary>
+        <span class="group-icon"><i data-icon="gift"></i></span>
+        <span class="group-text">
+          <span class="group-title">Twitch</span>
+          <span class="group-desc">Récupération automatique des points de chaîne</span>
+        </span>
+        <i data-icon="chevron-right" class="chevron"></i>
+      </summary>
+      <div class="group-body rows">
+        <label class="row">
+          <span class="row-text">
+            <span class="row-label">Récupérer les rewards automatiquement</span>
+            <span class="row-desc">Clique sur le coffre dès qu'il apparaît</span>
+          </span>
+          <span class="switch"><input type="checkbox" id="enable-twitch-rewards"><span class="track"></span></span>
+        </label>
+      </div>
+    </details>
+
+    <!-- Vérification d'âge -->
+    <details class="group" data-group="age">
+      <summary>
+        <span class="group-icon"><i data-icon="shield"></i></span>
+        <span class="group-text">
+          <span class="group-title">Vérification d'âge</span>
+          <span class="group-desc">Contourne les murs « contenu sensible »</span>
+        </span>
+        <i data-icon="chevron-right" class="chevron"></i>
+      </summary>
+      <div class="group-body rows">
+        <label class="row">
+          <span class="row-text"><span class="row-label">Activer le module</span></span>
+          <span class="switch"><input type="checkbox" id="enable-age-verif-bypass"><span class="track"></span></span>
+        </label>
+        <label class="row avb-sub">
+          <span class="row-icon"><img src="../../icons/platforms/reddit.png" alt=""></span>
+          <span class="row-text"><span class="row-label">Reddit</span><span class="row-desc">Publications NSFW</span></span>
+          <span class="switch"><input type="checkbox" id="enable-avb-reddit"><span class="track"></span></span>
+        </label>
+        <label class="row avb-sub">
+          <span class="row-icon"><img src="../../icons/platforms/aliexpress.ico" alt=""></span>
+          <span class="row-text"><span class="row-label">AliExpress</span><span class="row-desc">Produits floutés</span></span>
+          <span class="switch"><input type="checkbox" id="enable-avb-aliexpress"><span class="track"></span></span>
+        </label>
+        <label class="row avb-sub">
+          <span class="row-icon"><img src="../../icons/platforms/bluesky.png" alt=""></span>
+          <span class="row-text"><span class="row-label">Bluesky</span><span class="row-desc">Contenu sensible</span></span>
+          <span class="switch"><input type="checkbox" id="enable-avb-bsky"><span class="track"></span></span>
+        </label>
+        <label class="row avb-sub">
+          <span class="row-icon"><img src="../../icons/platforms/x.png" alt=""></span>
+          <span class="row-text"><span class="row-label">X / Twitter</span><span class="row-desc">Contenu sensible</span></span>
+          <span class="switch"><input type="checkbox" id="enable-avb-xcom"><span class="track"></span></span>
+        </label>
+        <label class="row sub avb-sub">
+          <span class="row-text"><span class="row-label wrap">Pastille de statut sur la page X</span></span>
+          <span class="switch"><input type="checkbox" id="enable-avb-xcom-indicator"><span class="track"></span></span>
+        </label>
+        <label class="row avb-sub">
+          <span class="row-icon"><img src="../../icons/platforms/agechecker.ico" alt=""></span>
+          <span class="row-text"><span class="row-label">AgeChecker.net</span></span>
+          <span class="switch"><input type="checkbox" id="enable-avb-agechecker"><span class="track"></span></span>
+        </label>
+        <label class="row avb-sub">
+          <span class="row-icon"><img src="../../icons/platforms/agego.ico" alt=""></span>
+          <span class="row-text"><span class="row-label">AgeGO</span></span>
+          <span class="switch"><input type="checkbox" id="enable-avb-agego"><span class="track"></span></span>
+        </label>
+        <label class="row avb-sub">
+          <span class="row-icon"><img src="../../icons/platforms/ageverif.png" alt=""></span>
+          <span class="row-text"><span class="row-label">AgeVerif.com</span></span>
+          <span class="switch"><input type="checkbox" id="enable-avb-ageverif"><span class="track"></span></span>
+        </label>
+        <label class="row avb-sub">
+          <span class="row-icon"><img src="../../icons/platforms/veriff.ico" alt=""></span>
+          <span class="row-text"><span class="row-label">Veriff</span></span>
+          <span class="switch"><input type="checkbox" id="enable-avb-veriff"><span class="track"></span></span>
+        </label>
+      </div>
+    </details>
+
+    <!-- Listes AniList et MyAnimeList -->
+    <details class="group" data-group="lists">
+      <summary>
+        <span class="group-icon"><i data-icon="list"></i></span>
+        <span class="group-text">
+          <span class="group-title">Listes</span>
+          <span class="group-desc">Marquer l’épisode vu sur AniList et MyAnimeList</span>
+        </span>
+        <i data-icon="chevron-right" class="chevron"></i>
+      </summary>
+      <div class="group-body rows">
+        <div class="row stack">
+          <span class="row-text">
+            <span class="row-label">Adresse de retour</span>
+            <span class="row-desc">À coller dans les deux applications API, sur AniList et sur MyAnimeList. <a href="https://github.com/pedrokarim/SorryIDHMoney/wiki/Connecter-AniList-et-MyAnimeList" target="_blank" rel="noopener">Créer les applications</a></span>
+          </span>
+          <div class="client-line">
+            <input type="text" class="input" id="list-redirect-url" readonly>
+            <button type="button" class="btn btn-sm" id="list-redirect-copy">Copier</button>
+          </div>
+        </div>
+        <label class="row" for="list-client-anilist">
+          <span class="row-text">
+            <span class="row-label">Client ID AniList</span>
+            <span class="row-desc">Un nombre, donné par AniList à la création de l’application</span>
+          </span>
+          <input type="text" class="input client-id" id="list-client-anilist" data-client="anilist" inputmode="numeric" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="row" for="list-client-mal">
+          <span class="row-text">
+            <span class="row-label">Client ID MyAnimeList</span>
+            <span class="row-desc">32 caractères, sur la page de l’application MyAnimeList</span>
+          </span>
+          <input type="text" class="input client-id" id="list-client-mal" data-client="mal" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="row" data-account="anilist">
+          <span class="row-icon"><img src="../../icons/platforms/anilist.svg" alt=""></span>
+          <span class="row-text">
+            <span class="row-label">AniList</span>
+            <span class="row-desc" data-account-state>Non connecté</span>
+          </span>
+          <button type="button" class="btn btn-sm" data-account-action>Connecter</button>
+        </div>
+        <div class="row" data-account="mal">
+          <span class="row-icon"><img src="../../icons/platforms/myanimelist.png" alt=""></span>
+          <span class="row-text">
+            <span class="row-label">MyAnimeList</span>
+            <span class="row-desc" data-account-state>Non connecté</span>
+          </span>
+          <button type="button" class="btn btn-sm" data-account-action>Connecter</button>
+        </div>
+        <label class="row">
+          <span class="row-icon"><i data-icon="play"></i></span>
+          <span class="row-text">
+            <span class="row-label">Marquer en passant à l’épisode suivant</span>
+            <span class="row-desc">Avec la carte « Épisode suivant » du lecteur, sur une fiche déjà validée une fois à la main</span>
+          </span>
+          <span class="switch"><input type="checkbox" id="list-sync-auto-next"><span class="track"></span></span>
+        </label>
+        <p class="row note">Un bouton s’ajoute sur les pages d’épisode Voiranime. Il montre la fiche visée et la progression de chaque compte avant d’écrire quoi que ce soit ; la progression ne baisse jamais.</p>
+      </div>
+    </details>
+
+    <!-- Avancé -->
+    <details class="group" data-group="advanced">
+      <summary>
+        <span class="group-icon"><i data-icon="sliders"></i></span>
+        <span class="group-text">
+          <span class="group-title">Avancé</span>
+          <span class="group-desc">Mode développeur</span>
+        </span>
+        <i data-icon="chevron-right" class="chevron"></i>
+      </summary>
+      <div class="group-body rows">
+        <label class="row">
+          <span class="row-text">
+            <span class="row-label">Mode développeur</span>
+            <span class="row-desc">Affiche les outils de test dans la popup et ci-dessous</span>
+          </span>
+          <span class="switch"><input type="checkbox" id="developer-mode"><span class="track"></span></span>
+        </label>
+        <div class="row stack">
+          <span class="row-text">
+            <span class="row-label">Tags floutés</span>
+            <span class="row-desc">Sur les galeries d’images à tags, les vignettes qui portent un de ces tags sont floutées, avec un bouton pour les afficher. Un tag par ligne ; la liste reste dans ce navigateur.</span>
+          </span>
+          <textarea class="input blur-tags" id="blur-tags" rows="6" spellcheck="false" autocomplete="off"></textarea>
+          <div class="blur-tags-actions">
+            <button type="button" class="btn btn-sm" id="blur-tags-import">Importer un fichier .txt</button>
+            <input type="file" id="blur-tags-file" accept=".txt,text/plain" hidden>
+            <span class="row-desc" id="blur-tags-state"></span>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details class="group" data-group="dev-tools" id="dev-tools-group" hidden>
+      <summary>
+        <span class="group-icon"><i data-icon="code"></i></span>
+        <span class="group-text">
+          <span class="group-title">Outils de développement</span>
+          <span class="group-desc">Visibles en mode développeur</span>
+        </span>
+        <i data-icon="chevron-right" class="chevron"></i>
+      </summary>
+      <div class="group-body rows">
+        <a href="../toast-tester/toast-tester.html" class="row">
+          <span class="row-icon"><i data-icon="bell"></i></span>
+          <span class="row-text">
+            <span class="row-label">Testeur de toasts</span>
+            <span class="row-desc">Envoie une notification d'essai sur l'onglet actif</span>
+          </span>
+          <i data-icon="chevron-right" class="chevron"></i>
+        </a>
+      </div>
+    </details>
+  </div>
+
+  <script src="../shared/ui.js"></script>
+  <script src="options.js"></script>
+  <script type="module" src="accounts.js"></script>
+</body>
+</html>

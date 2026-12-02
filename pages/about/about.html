@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>À propos – SorryIDHMoney</title>
+  <script src="../shared/theme.js"></script>
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="about.css">
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <a href="../popup/popup.html" class="icon-btn" title="Retour" aria-label="Retour"><i data-icon="arrow-left"></i></a>
+      <div class="app-header-title"><h1>À propos</h1></div>
+    </header>
+
+    <!-- Carte d'identité de l'extension, sur fond encre comme l'icône. -->
+    <div class="hero">
+      <img class="hero-mark" src="../../icons/brand/symbol-gold.svg" alt="">
+      <div class="hero-text">
+        <div class="hero-name brand-word">Sorry<span class="light">IDH</span>Money</div>
+        <div class="hero-tagline" id="extension-description">Euhh ! On a pas beaucoup d'argent ^^</div>
+        <span class="badge gold" id="extension-version">v0.1</span>
+      </div>
+    </div>
+
+    <a class="card row creator" href="https://github.com/pedrokarim/SorryIDHMoney" target="_blank" rel="noopener noreferrer">
+      <img class="avatar" id="github-avatar" src="https://github.com/pedrokarim.png" alt="">
+      <span class="row-text">
+        <span class="row-label" id="extension-author">@pedrokarim</span>
+        <span class="row-desc">Créateur · code source sur GitHub</span>
+      </span>
+      <i data-icon="external" class="chevron"></i>
+    </a>
+
+    <section class="section">
+      <div class="section-head"><span class="section-title">En chiffres</span></div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-value" id="total-animes">–</div>
+          <div class="stat-label">Fiches corrigées</div>
+        </div>
+        <div class="stat accent">
+          <div class="stat-value" id="twitch-points">–</div>
+          <div class="stat-label">Points Twitch</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="twitch-clicks">–</div>
+          <div class="stat-label">Coffres ouverts</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><span class="section-title">Informations</span></div>
+      <div class="card rows">
+        <div class="row">
+          <span class="row-icon"><i data-icon="clock"></i></span>
+          <span class="row-text"><span class="row-label">Installée le</span></span>
+          <span class="row-meta" id="install-date">–</span>
+        </div>
+        <div class="row">
+          <span class="row-icon"><i data-icon="refresh"></i></span>
+          <span class="row-text"><span class="row-label">Mise à jour le</span></span>
+          <span class="row-meta" id="update-date">–</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><span class="section-title">Permissions</span></div>
+      <div class="card rows" id="permissions-list"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><span class="section-title">Zone sensible</span></div>
+      <div class="card rows">
+        <div class="row">
+          <span class="row-text">
+            <span class="row-label">Réinitialiser l'extension</span>
+            <span class="row-desc">Efface toutes les données et tous les réglages</span>
+          </span>
+          <button type="button" class="btn btn-sm btn-danger" id="reset-all-data"><i data-icon="trash" class="i-sm"></i><span class="label">Tout effacer</span></button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span>Projet personnel, non affilié à MyAnimeList, AniList ni Twitch.</span>
+      <span>© <span id="current-year">2026</span> @pedrokarim</span>
+    </footer>
+  </div>
+
+  <script src="../shared/ui.js"></script>
+  <script src="about.js"></script>
+</body>
+</html>

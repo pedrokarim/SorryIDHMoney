@@ -6,20 +6,24 @@ Extension Chrome MV3 pour enrichir les sites d'anime avec des boutons MAL/AniLis
 
 ### Fichiers clés
 
-- `background.js` — Service worker. Cache mémoire AniList (10 min TTL), actions `getAnilistMedia` (recherche par titre) et `getAnilistMediaById` (fetch par ID). Query enrichie avec tous les champs (`ANILIST_FULL_FIELDS`).
-- `scripts/utils.js` — Fonctions partagées : `addCustomButton`, `addInfoButton`, `addEditButtons`, `enableEditModeOnButtons`, `resetButton`, animations CSS. Le popover info affiche bannière/cover, titre, meta, genres, next episode, description, liens.
-- `scripts/player-companion.js` — Injecté dans **toutes les frames** (les lecteurs sont des iframes d'autres domaines). Bouton « Passer l'opening » (+85 s, 6 premières minutes) et carte « Épisode suivant » avec compte à rebours, montés dans l'élément plein écran. La touche S appuie sur le bouton affiché (relayée par le service worker quand le focus est dans une autre frame). Après un enchaînement, la lecture repart seule ; si le navigateur refuse le son sans geste, elle repart en muet avec un bouton « Activer le son ». Muet tant que le service worker ne confirme pas une page d'épisode enregistrée. Réglages : section « Lecteur vidéo » des options.
-- `scripts/episode-handoff.js` — Côté page d'épisode : `registerEpisodePage({ getNext, series, findPlayer })` transmet l'épisode suivant au service worker (`registerEpisode` / `playerContext` / `playerGoNext`, état dans `storage.session`). Après un enchaînement, pose en haut du lecteur, sans le recouvrir, un bouton « Reprendre en plein écran » (le navigateur exige un clic pour le plein écran) ; ce clic ne passe pas l'iframe en plein écran depuis la page (le lecteur ne le saurait pas), il délègue ce droit au lecteur (`postMessage` avec `delegate: 'fullscreen'`, origine obtenue par l'échange « who » / « here »), qui appuie sur son propre bouton. Pour brancher une autre plateforme, appeler ce module depuis son content script.
-- `scripts/anime-cache-manager.js` — Cache local (`chrome.storage.local`) pour les URLs personnalisées et les animes ignorés.
-- `interfaces/options.html` + `options.js` — Page de configuration avec toggles par plateforme.
-- `manifest.json` — Gitignored (contient la config locale). `manifest.example.json` est la référence versionnée.
+- `background/index.js` — Service worker. Cache mémoire AniList (10 min TTL), actions `getAnilistMedia` (recherche par titre) et `getAnilistMediaById` (fetch par ID). Query enrichie avec tous les champs (`ANILIST_FULL_FIELDS`).
+- `content/shared/utils.js` — Fonctions partagées : `addCustomButton`, `addInfoButton`, `addEditButtons`, `enableEditModeOnButtons`, `resetButton`, animations CSS. Le popover info affiche bannière/cover, titre, meta, genres, next episode, description, liens.
+- `content/streaming/player-companion.js` — Injecté dans **toutes les frames** (les lecteurs sont des iframes d'autres domaines). Bouton « Passer l'opening » (+85 s, 6 premières minutes) et carte « Épisode suivant » avec compte à rebours, montés dans l'élément plein écran. La touche S appuie sur le bouton affiché (relayée par le service worker quand le focus est dans une autre frame). Après un enchaînement, la lecture repart seule ; si le navigateur refuse le son sans geste, elle repart en muet avec un bouton « Activer le son ». Muet tant que le service worker ne confirme pas une page d'épisode enregistrée. Réglages : section « Lecteur vidéo » des options.
+- `content/streaming/episode-handoff.js` — Côté page d'épisode : `registerEpisodePage({ getNext, series, findPlayer })` transmet l'épisode suivant au service worker (`registerEpisode` / `playerContext` / `playerGoNext`, état dans `storage.session`). Après un enchaînement, pose en haut du lecteur, sans le recouvrir, un bouton « Reprendre en plein écran » (le navigateur exige un clic pour le plein écran) ; ce clic ne passe pas l'iframe en plein écran depuis la page (le lecteur ne le saurait pas), il délègue ce droit au lecteur (`postMessage` avec `delegate: 'fullscreen'`, origine obtenue par l'échange « who » / « here »), qui appuie sur son propre bouton. Pour brancher une autre plateforme, appeler ce module depuis son content script.
+- `background/list-sync.js` — Module ES (service worker et `pages/options/accounts.js`) : connexion AniList (implicit grant) et MyAnimeList (code + PKCE « plain », jeton renouvelé). Aucun client ID dans le code : chacun crée ses applications API (wiki, « Connecter AniList et MyAnimeList »), car l'adresse de retour dépend de l'identifiant de l'extension ; client ID dans `storage.local` (`listClients`), jetons aussi (`listAccounts`). La connexion s'ouvre dans une petite fenêtre ordinaire ; le service worker guette son passage par `…chromiumapp.org` (`finishConnect`, `cancelConnect`) et range le résultat dans `storage.session`, car la popup de l'extension se ferme dès que la fenêtre prend le focus (`launchWebAuthFlow` y perdait sa réponse). `planEpisode` lit la fiche, résout la numérotation (saisons précédentes : numérotation continue ; suivantes : suite ; découpage MAL par `related_anime`) et prévoit la progression de chaque compte ; `markEpisodeWatched` recalcule le plan puis écrit. La progression ne baisse jamais. Le marquage automatique (carte « Épisode suivant », `goToNextEpisode`) n'agit que sur une fiche validée une fois à la main (`listSyncConfirmed`). Côté page : `getEpisode` dans `animePlatform.start`, bouton `addProgressButton` de `utils.js` (4e emplacement).
+- `content/streaming/anime-platform.js` — Tronc commun des sites de streaming : `SorryIDHMoney.animePlatform.start({ name, settingKey, getTitle, spa, getMalFallback, onEnabled })`. Chaque `scripts/{nom}-content.js` ne fournit que la lecture du titre.
+- `content/shared/anime-cache-manager.js` — Cache local (`chrome.storage.local`) pour les URLs personnalisées et les animes ignorés.
+- `pages/options/options.html` + `options.js` — Page de configuration avec toggles par plateforme.
+- `manifest.json` — Versionné, identique pour tout le monde : rien de privé n'y entre (aucun site à cacher, aucune donnée personnelle).
+- `content/tag-blur.js` — Floute les vignettes des galeries d'images selon leurs tags. Chargé partout, il ne fait rien sans grille de vignettes. La liste des tags n'est jamais dans le dépôt : `chrome.storage.local` (`blurTags`), remplie dans Paramètres › Avancé (champ ou import d'un `.txt`).
 
 ### Dossiers
 
+- `background/` — Service worker (`index.js`) et ses modules ES (`cache.js`, `list-sync.js`)
+- `content/` — Content scripts, rangés par usage : `shared/` (briques communes : `brand.js`, `utils.js`, `toast-manager.js`…), `streaming/` (un script par site de streaming, `anime-platform.js`, le lecteur), `youtube/`, puis `anime-switcher.js`, `twitch-rewards.js`, `global.js` ; `local/` est privé (ignoré par git)
+- `pages/` — Pages de l'extension, une par dossier (html, js, css ensemble) ; `pages/shared/` porte `base.css` (tout le système de design), `ui.js` et `theme.js`
+- `age-gate/` — Vérification d'âge : gestionnaire (module du service worker), content scripts, SDK remplacés (`spoofs/`), avec son README
 - `icons/platforms/` — Logos des plateformes (PNG, SVG, WebP, ICO)
-- `scripts/` — Content scripts par plateforme + utilitaires
-- `interfaces/` — Pages HTML de l'extension (popup, options, etc.)
-- `styles/` — CSS : `base.css` porte tout le système de design, chaque page n'a qu'une petite feuille à elle
 - `icons/brand/` — le logo (symbole, icône, versions horizontales) ; `fonts/` — Bricolage Grotesque
 
 ## Skills (Claude Code et Codex)
@@ -71,53 +75,62 @@ d'image exploitable, demander le logo à l'utilisateur.
 
 #### 3. Créer le content script
 
-Fichier : `scripts/{nom}-content.js`
+Fichier : `content/streaming/{nom}.js`
 
-Structure standard (copier un existant comme template) :
-```
-1. Variables animeCache / utils (remplies depuis SorryIDHMoney dans main())
-2. extractAnimeTitle() — JSON-LD prioritaire, fallback DOM
-3. extractAnilistIdFromUrl() — helper pour le lazy fetch
-4. main() — check toggle config → lit SorryIDHMoney.utils et .animeCacheManager → init
-5. initializeAnimeDetection(title) — addButtons + cache + API
-6. Navigation SPA si nécessaire (pushState/popstate + retry polling)
-```
+Le script ne fait que lire le titre. `content/streaming/anime-platform.js` fait le reste :
+interrupteur des options, cache des corrections, recherche AniList, boutons MAL,
+AniList et info, mode édition, et pour une SPA l'attente du titre (500 ms × 15)
+et le suivi de pushState / replaceState / popstate.
 
-**Différences selon le type de site :**
-- **WordPress / server-rendered** (ADKami, Gum Gum) : pas de retry, pas de navigation observer
-- **SPA React** (Crunchyroll, ADN) : `run_at: "document_idle"` + retry polling (`waitForTitleAndInit`, 500ms × 15) + interception pushState/replaceState/popstate
-
-**Toggle config** : toujours vérifier au début de `main()` :
 ```js
-const { enableNomPlateforme } = await new Promise(r =>
-  chrome.storage.sync.get({ enableNomPlateforme: true }, r)
-);
-if (!enableNomPlateforme) return;
+(() => {
+  /** JSON-LD d'abord, puis le DOM (h1, fil d'Ariane), puis og:title. */
+  function extractAnimeTitle() {
+    // …
+    return null;
+  }
+
+  SorryIDHMoney.animePlatform.start({
+    name: 'Example',              // préfixe des messages de console
+    settingKey: 'enableExample',  // interrupteur des options (étape 5)
+    getTitle: extractAnimeTitle,
+    spa: true,                    // SPA React : attendre le titre, suivre la navigation
+    // getMalFallback: () => url, // lien MAL donné par la page, si AniList n'en a pas
+    // onEnabled: () => {},       // travail propre au site, plateforme activée
+  });
+})();
 ```
+
+Modèles : `gumgum.js` (WordPress, sans SPA), `adn.js` (SPA React),
+`adkami.js` (lien MAL tiré du JSON-LD), `voiranime.js`
+(enchaînement des épisodes dans `onEnabled`, numéro d'épisode dans `getEpisode`).
 
 #### 4. Mettre à jour le manifest
 
-Ajouter dans `manifest.json` ET `manifest.example.json` :
+Ajouter dans `manifest.json` :
 ```json
 {
   "matches": ["https://www.example.com/*"],
-  "js": ["scripts/anime-cache-manager.js", "scripts/utils.js", "scripts/example-content.js"]
+  "js": ["content/shared/brand.js", "content/shared/anime-cache-manager.js", "content/shared/utils.js",
+         "content/streaming/anime-platform.js", "content/streaming/example.js"]
 }
 ```
 Ajouter `"run_at": "document_idle"` pour les SPA React.
 
-**Scripts partagés** : `utils.js`, `anime-cache-manager.js`, `brand.js`,
-`libs/toast-manager.js` et `episode-handoff.js` sont des scripts classiques qui
-s'inscrivent dans `globalThis.SorryIDHMoney` (`.utils`, `.animeCacheManager`,
-`.brand`, `.toast`, `.episodeHandoff`). On les liste dans `js` **avant** le
-script qui s'en sert (`brand.js` avant `toast-manager.js` et `episode-handoff.js`).
+**Scripts partagés** : `brand.js`, `utils.js`, `anime-cache-manager.js`,
+`anime-platform.js`, `content/shared/toast-manager.js` et `episode-handoff.js` sont des
+scripts classiques qui s'inscrivent dans `globalThis.SorryIDHMoney` (`.brand`,
+`.utils`, `.animeCacheManager`, `.animePlatform`, `.toast`, `.episodeHandoff`).
+On les liste dans `js` **avant** le script qui s'en sert : `brand.js` en premier
+(utils.js, toast-manager.js et episode-handoff.js lisent ses couleurs), puis
+`anime-cache-manager.js` et `utils.js` avant `anime-platform.js`.
 Jamais de `import()` depuis un content script : le navigateur journalise alors
 un « Unsafe attempt to load URL chrome-extension://… » à chaque page, même
 quand le chargement réussit, et la page Erreurs de l'extension s'en remplit.
 
 #### 5. Ajouter le toggle dans la config
 
-**`interfaces/options.html`** — ajouter dans la section « Animes », sous « Plateformes de streaming » :
+**`pages/options/options.html`** — ajouter dans la section « Animes », sous « Plateformes de streaming » :
 ```html
 <label class="row">
   <span class="row-icon"><img src="../icons/platforms/{nom}.png" alt=""></span>
@@ -126,16 +139,16 @@ quand le chargement réussit, et la page Erreurs de l'extension s'en remplit.
 </label>
 ```
 
-**`interfaces/options.js`** — 2 modifications :
+**`pages/options/options.js`** — 2 modifications :
 1. Ajouter `enable{Nom}: true` dans `DEFAULTS`
 2. Ajouter `'enable-{nom}': 'enable{Nom}'` dans `SIMPLE_SWITCHES`
 
-**`interfaces/popup.js`** — ajouter le script dans `PLATFORMS` (nom, clé, icône) : c'est ce
+**`pages/popup/popup.js`** — ajouter le script dans `PLATFORMS` (nom, clé, icône) : c'est ce
 qui fait apparaître « Sur cet onglet » et la correction de fiche dans la popup.
 
 ## Conventions
 
-- `manifest.json` est gitignored — toujours mettre à jour `manifest.example.json` en parallèle
+- Rien de privé dans le dépôt : un mot, un site ou une donnée qu'on ne veut pas publier passe par `chrome.storage.local`, rempli depuis les paramètres. `content/local/` (ignoré par git) sert de brouillon à ces fichiers privés
 - Les content scripts loguent avec le préfixe `[NomPlateforme]`
 - AniList est la source de vérité pour les données anime
 - Le bouton info (3ème, encre et or) occupe le même slot que le bouton "quitter édition" — il est caché en mode édition
@@ -157,20 +170,20 @@ larges), utilisée pour `icon16.png` et `icon32.png`.
 
 ### Règles
 
-- **Tout passe par `styles/base.css`** : jetons de couleur, composants (`.app`, `.card`,
+- **Tout passe par `pages/shared/base.css`** : jetons de couleur, composants (`.app`, `.card`,
   `.rows` / `.row`, `.switch`, `.btn`, `.badge`, `.stat`, `details.group`, `.pager`,
   `.empty`). Une page n'ajoute que ce qui lui est propre.
 - **L'or ne sert jamais de couleur de texte sur fond clair** (contraste insuffisant) : on
   prend `--accent-text`. Sur l'or, le texte est encre (`--on-gold`).
-- **Thème** : automatique, clair ou sombre (clé `theme`). `interfaces/theme.js` se charge
+- **Thème** : automatique, clair ou sombre (clé `theme`). `pages/shared/theme.js` se charge
   dans le `<head>` de chaque page, sans `defer`, pour éviter le flash ; il pose aussi
   `.in-popup` sur `<html>` quand la page est dans la popup. Là, c'est `.app` qui défile
   (`max-height: 600px`) : Chrome n'élargit pas la popup pour une barre de défilement.
-- **Icônes** : un seul jeu, dans `interfaces/ui.js` (`<i data-icon="nom">` dans le HTML,
+- **Icônes** : un seul jeu, dans `pages/shared/ui.js` (`<i data-icon="nom">` dans le HTML,
   `UI.icon('nom')` en JS). Pas de SVG recopié à la main dans les pages.
 - **Ce qui est posé sur les sites** (toasts, fiche info, boutons, pastilles) garde
   toujours l'habillage encre et or, quel que soit le site : couleurs dans
-  `scripts/brand.js`. Les toasts vivent dans un Shadow DOM. Seuls les boutons MyAnimeList
+  `content/shared/brand.js`. Les toasts vivent dans un Shadow DOM. Seuls les boutons MyAnimeList
   et AniList gardent les couleurs de leur marque.
 - **Pas de barre ni de bordure colorée décorative** autour d'une carte ou d'une section.
 - Un compteur au-delà de 100 000 s'abrège (`UI.setStat`), la valeur exacte en infobulle.

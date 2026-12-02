@@ -1,7 +1,3 @@
-
-scripts/content.js
-manifest.json
-
 .references
 # Liens générés par tools/sync-skills.js et réglages locaux de Claude Code.
 /.claude
@@ -10,3 +6,6 @@ manifest.json
 # Skills tiers, installés en local depuis skills-lock.json
 # (npx skills experimental_install).
 /.agents/skills/
+
+# Fichiers privés de cette installation (listes à importer dans les paramètres).
+/content/local/

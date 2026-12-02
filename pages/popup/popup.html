@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SorryIDHMoney</title>
+  <script src="../shared/theme.js"></script>
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <img class="brand-mark" src="../../icons/brand/icon.svg" alt="">
+      <div class="app-header-title">
+        <h1 class="brand-word">Sorry<span class="light">IDH</span>Money</h1>
+        <span class="subtitle" id="extension-version">Euhh ! On a pas beaucoup d'argent ^^</span>
+      </div>
+      <a class="icon-btn" href="../options/options.html" title="Paramètres" aria-label="Paramètres"><i data-icon="settings"></i></a>
+    </header>
+
+    <!-- Ce qui concerne l'onglet ouvert : n'apparaît que s'il y a quelque chose à y faire. -->
+    <section class="section" id="tab-section" hidden>
+      <div class="section-head">
+        <span class="section-title">Sur cet onglet</span>
+        <span class="count truncate" id="tab-host"></span>
+      </div>
+
+      <div class="card rows" id="platform-card" hidden>
+        <div class="row">
+          <span class="row-icon"><img id="platform-icon" src="" alt=""></span>
+          <span class="row-text">
+            <span class="row-label" id="platform-name"></span>
+            <span class="row-desc">Boutons MyAnimeList, AniList et fiche détaillée</span>
+          </span>
+          <span class="badge" id="platform-state"></span>
+        </div>
+        <button type="button" class="row" id="toggle-edit-mode">
+          <span class="row-icon gold"><i data-icon="pencil"></i></span>
+          <span class="row-text">
+            <span class="row-label">Corriger la fiche liée</span>
+            <span class="row-desc">Choisir la bonne fiche si l'anime a été mal reconnu</span>
+          </span>
+          <i data-icon="chevron-right" class="chevron"></i>
+        </button>
+      </div>
+
+      <div class="card" id="xcom-status" hidden>
+        <div class="status">
+          <span class="row-icon"><img src="../../icons/platforms/x.png" alt=""></span>
+          <span class="status-text">
+            <strong>Contenu sensible sur X</strong>
+            <span id="xcom-detail">…</span>
+          </span>
+          <span class="badge" id="xcom-badge">…</span>
+        </div>
+        <ul class="mini-list" id="xcom-hooks"></ul>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><span class="section-title">Outils</span></div>
+      <nav class="card rows">
+        <a href="../anime-manager/anime-manager.html" class="row">
+          <span class="row-icon"><i data-icon="film"></i></span>
+          <span class="row-text">
+            <span class="row-label">Gestionnaire d'animes</span>
+            <span class="row-desc">Fiches corrigées et animes ignorés</span>
+          </span>
+          <i data-icon="chevron-right" class="chevron"></i>
+        </a>
+        <a href="../twitch-stats/twitch-stats.html" class="row">
+          <span class="row-icon"><i data-icon="gift"></i></span>
+          <span class="row-text">
+            <span class="row-label">Récompenses Twitch</span>
+            <span class="row-desc" id="twitch-summary">Points de chaîne récupérés</span>
+          </span>
+          <i data-icon="chevron-right" class="chevron"></i>
+        </a>
+      </nav>
+    </section>
+
+    <footer class="popup-footer">
+      <a href="../about/about.html" class="btn btn-ghost btn-sm"><i data-icon="info" class="i-sm"></i>À propos</a>
+      <a href="../toast-tester/toast-tester.html" class="btn btn-ghost btn-sm" id="dev-link" hidden><i data-icon="code" class="i-sm"></i>Testeur de toasts</a>
+      <span class="version" id="version-tag"></span>
+    </footer>
+  </div>
+
+  <script src="../shared/ui.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
