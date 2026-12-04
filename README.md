@@ -108,21 +108,26 @@ d’épisode Voiranime porte un quatrième bouton, avec le numéro de l’épiso
 qui montre la couverture et le titre de l’anime visé, puis la progression actuelle et la
 nouvelle de chaque compte ; rien n’est écrit avant « Marquer comme vu ». Regarder l’épisode 3
 avec une progression à 0 la passe à 3 ; revoir un épisode déjà compté ne touche à rien. Au
-dernier épisode, l’anime passe en « Terminé ».
+dernier épisode, l’anime passe en « Terminé ». Le premier épisode marqué remplit la date
+de début, le dernier la date de fin, avec la date du jour ; une date déjà remplie ne change
+pas.
 
 Sur un anime déjà terminé, l’épisode vu lance un revisionnage (statut « Rewatching » sur
 AniList, case « Re-watching » sur MyAnimeList) et la progression repart à cet épisode, puis
 avance comme d’habitude. Au dernier épisode, l’anime repasse en « Terminé » et le compteur de
-revisionnages prend +1. Revoir le dernier épisode seul ne lance rien.
+revisionnages prend +1. Les dates du premier visionnage restent. Revoir le dernier épisode
+seul ne lance rien.
 
 Quand le site compte les épisodes à la suite d’une saison à l’autre (épisode 25 d’une saison 2
 dont la saison 1 en a 24), l’extension suit les saisons liées sur AniList et retrouve
 l’épisode 1. Si MyAnimeList découpe la saison en plusieurs fiches, elle suit aussi ses suites.
 Quand aucune lecture ne tombe juste, elle n’écrit rien et le dit.
 
-Une fiche validée une fois à la main est ensuite marquée seule : passer à l’épisode suivant
-avec la carte du lecteur (ou la touche <kbd>S</kbd>) marque l’épisode quitté, et une
-notification donne le résultat sur la page suivante. L’option se coupe dans « Listes ».
+Passer à l’épisode suivant avec la carte du lecteur (ou la touche <kbd>S</kbd>) marque
+l’épisode quitté, et une notification donne le résultat sur la page suivante. Un anime
+« À voir » passe alors « En cours », à l’épisode quitté. Deux cas attendent que la fiche
+ait été validée une fois avec le bouton : l’épisode appartient à la saison suivante, ou
+il lancerait un revisionnage. L’option se coupe dans « Listes ».
 
 ## YouTube et Twitch
 

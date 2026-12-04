@@ -1497,7 +1497,7 @@
   .note.warn { background-color: color-mix(in srgb, ${BRAND.danger} 14%, transparent); }
   .accounts { display: flex; flex-direction: column; gap: 8px; }
   .account { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 7px; background-color: rgba(255, 255, 255, 0.05); }
-  .account-name { font-size: 11px; color: ${BRAND.muted}; overflow-wrap: anywhere; }
+  .account-name, .account-date { font-size: 11px; color: ${BRAND.muted}; overflow-wrap: anywhere; }
   .account-state { font-size: 13px; font-weight: 600; color: ${BRAND.text}; }
   .account-state.ok { color: ${BRAND.ok}; }
   .account-state.err { color: ${BRAND.danger}; }
@@ -1534,6 +1534,23 @@
     const status = state.nextStatus || state.status;
     const statusText = status && status !== state.status ? `, passe en «${NBSP}${listStatusLabel(status)}${NBSP}»` : "";
     return { text: `${state.from} → ${state.to}${statusText}${mark}`, tone };
+  }
+
+  /**
+   * Dates de visionnage posées par un marquage (`startDate`, `finishDate`, en
+   * AAAA-MM-JJ), en une ligne : « Date de début : 4 décembre 2026 », ou null.
+   * Les deux, quand il y en a deux, sont la date du jour.
+   */
+  function describeListDates(state) {
+    if (!state || state.error) return null;
+    const iso = state.startDate || state.finishDate;
+    if (!iso) return null;
+    const [year, month, day] = iso.split("-").map(Number);
+    const date = new Date(year, month - 1, day).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+    let label = "Date de début";
+    if (state.startDate && state.finishDate) label = "Dates de début et de fin";
+    else if (state.finishDate) label = "Date de fin";
+    return `${label}${NBSP}: ${date}`;
   }
 
   function destroyProgressPanel() {
@@ -1611,6 +1628,8 @@
         const account = el("div", "account");
         account.appendChild(el("div", "account-name", planned.user ? `${SERVICE_LABEL[service]} · ${planned.user}` : SERVICE_LABEL[service]));
         account.appendChild(el("div", tone ? `account-state ${tone}` : "account-state", text));
+        const dates = describeListDates(state);
+        if (dates) account.appendChild(el("div", "account-date", dates));
         if (planned.note) account.appendChild(el("div", "note", planned.note));
         accounts.appendChild(account);
       }
@@ -1732,5 +1751,5 @@
     setupAnimationCSS();
   }
 
-  ns.utils = { openLinkInNewTab, addCustomButton, addEditButtons, removeEditButtons, addExitEditButton, addInfoButton, addProgressButton, removeProgressButton, enableEditModeOnButtons, disableEditMode, injectCSSAnimation, setupAnimationCSS, animationCSS, resetButton };
+  ns.utils = { openLinkInNewTab, addCustomButton, addEditButtons, removeEditButtons, addExitEditButton, addInfoButton, addProgressButton, removeProgressButton, describeListDates, enableEditModeOnButtons, disableEditMode, injectCSSAnimation, setupAnimationCSS, animationCSS, resetButton };
 })();

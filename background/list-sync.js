@@ -328,13 +328,62 @@ const MEDIA_FIELDS = `
   relations { edges { relationType node { id type format episodes } } }
 `;
 const MEDIA_QUERY = `query ($id: Int) { Media(id: $id, type: ANIME) { ${MEDIA_FIELDS} } }`;
+const FUZZY_DATE = '{ year month day }';
 const MEDIA_WITH_ENTRY_QUERY = `query ($id: Int) {
-  Media(id: $id, type: ANIME) { ${MEDIA_FIELDS} mediaListEntry { status progress repeat } }
+  Media(id: $id, type: ANIME) {
+    ${MEDIA_FIELDS}
+    mediaListEntry { status progress repeat startedAt ${FUZZY_DATE} completedAt ${FUZZY_DATE} }
+  }
 }`;
 
-const SAVE_MUTATION = `mutation ($mediaId: Int, $progress: Int, $status: MediaListStatus, $repeat: Int) {
-  SaveMediaListEntry(mediaId: $mediaId, progress: $progress, status: $status, repeat: $repeat) { progress status repeat }
+// Une variable absente laisse le champ tel quel chez AniList.
+const SAVE_MUTATION = `mutation ($mediaId: Int, $progress: Int, $status: MediaListStatus, $repeat: Int,
+  $startedAt: FuzzyDateInput, $completedAt: FuzzyDateInput) {
+  SaveMediaListEntry(mediaId: $mediaId, progress: $progress, status: $status, repeat: $repeat,
+    startedAt: $startedAt, completedAt: $completedAt) {
+    progress status repeat startedAt ${FUZZY_DATE} completedAt ${FUZZY_DATE}
+  }
 }`;
+
+/* Dates de visionnage, au format AAAA-MM-JJ de MyAnimeList. */
+
+/** Date du jour dans le fuseau de l'ordinateur : vers minuit, l'heure UTC donnerait la veille ou le lendemain. */
+function localToday() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+function toFuzzyDate(iso) {
+  const [year, month, day] = iso.split('-').map(Number);
+  return { year, month, day };
+}
+
+/** Date AniList complète en AAAA-MM-JJ, sinon null (AniList accepte une année seule). */
+function fromFuzzyDate(date) {
+  if (!date?.year || !date.month || !date.day) return null;
+  return `${date.year}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`;
+}
+
+/**
+ * Dates que le marquage pose : le début quand l'épisode fait passer l'anime
+ * en cours ou en terminé, la fin quand il le termine ; une date déjà remplie
+ * (même partielle) n'est jamais écrasée. Un revisionnage garde les dates du
+ * premier visionnage.
+ */
+function plannedDates({ hasStart, hasFinish, finishing, rewatch }) {
+  if (rewatch) return { startDate: null, finishDate: null };
+  const today = localToday();
+  return {
+    startDate: hasStart ? null : today,
+    finishDate: finishing && !hasFinish ? today : null,
+  };
+}
+
+/** Date écrite, si le service l'a bien gardée (MyAnimeList ignore une date qu'il juge future). */
+function keptDate(sent, saved) {
+  return sent && saved === sent ? sent : null;
+}
 
 /** Épisodes connus d'une fiche : son total, sinon ceux déjà diffusés, sinon null. */
 function knownEpisodes(media) {
@@ -452,11 +501,17 @@ function planAnilist(target, episode) {
 
   const plan = { from, to: episode, status: entry?.status || null, nextStatus: anilistStatusFor(entry?.status, episode, total), rewatching, change: true };
   if (rewatching && plan.nextStatus === 'COMPLETED') plan.rewatchCount = (entry.repeat || 0) + 1;
+  Object.assign(plan, plannedDates({
+    hasStart: Boolean(entry?.startedAt?.year),
+    hasFinish: Boolean(entry?.completedAt?.year),
+    finishing: plan.nextStatus === 'COMPLETED',
+    rewatch: rewatching,
+  }));
   return plan;
 }
 
 async function malAnime(idMal, token) {
-  const listFields = 'my_list_status{status,num_episodes_watched,is_rewatching,num_times_rewatched}';
+  const listFields = 'my_list_status{status,num_episodes_watched,is_rewatching,num_times_rewatched,start_date,finish_date}';
   return malFetch(`/anime/${idMal}?fields=num_episodes,media_type,${listFields},related_anime`, {}, token);
 }
 
@@ -519,6 +574,12 @@ function planMal(resolved) {
     plan.rewatchCount = Number.isInteger(times) ? times + 1 : null;
     plan.rewatchEnd = true;
   }
+  Object.assign(plan, plannedDates({
+    hasStart: Boolean(current?.start_date),
+    hasFinish: Boolean(current?.finish_date),
+    finishing: plan.nextStatus === 'completed',
+    rewatch: rewatching,
+  }));
   return plan;
 }
 
@@ -629,12 +690,28 @@ function describeMedia(media) {
 }
 
 /**
- * Écrit ce que `planEpisode` a prévu. Le plan est recalculé ici : entre
- * l'aperçu et le clic, la liste a pu changer ailleurs.
+ * Ce qui empêche le marquage automatique d'écrire sur une fiche jamais
+ * validée à la main, ou null. Avancer la progression de la fiche de la page
+ * passe sans validation ; deux cas l'attendent : l'épisode appartient à une
+ * autre fiche (la suite), ou il lancerait un revisionnage d'un anime terminé.
  */
-export async function markEpisodeWatched({ anilistId, episode }) {
+export function autoMarkBlocker(plan) {
+  if (plan.numbering?.kind === 'sequel') return 'sequel';
+  if (Object.values(plan.services || {}).some((service) => service.rewatchStart)) return 'rewatch';
+  return null;
+}
+
+/**
+ * Écrit ce que `planEpisode` a prévu. Le plan est recalculé ici : entre
+ * l'aperçu et le clic, la liste a pu changer ailleurs. Avec `unconfirmed`
+ * (marquage automatique sur une fiche jamais validée), rien n'est écrit si
+ * `autoMarkBlocker` trouve un empêchement : le résultat porte alors `skipped`.
+ */
+export async function markEpisodeWatched({ anilistId, episode }, { unconfirmed = false } = {}) {
   const plan = await planEpisode({ anilistId, episode });
   if (plan.error) return plan;
+  const blocker = unconfirmed ? autoMarkBlocker(plan) : null;
+  if (blocker) return { ...plan, skipped: blocker };
 
   const [anilistToken, malToken] = await Promise.all([anilistAccessToken(), malAccessToken()]);
   const results = {};
@@ -645,8 +722,18 @@ export async function markEpisodeWatched({ anilistId, episode }) {
       ? await runService('anilist', async () => {
         const variables = { mediaId: plan.media.id, progress: anilist.to, status: anilist.nextStatus };
         if (anilist.rewatchCount) variables.repeat = anilist.rewatchCount;
+        if (anilist.startDate) variables.startedAt = toFuzzyDate(anilist.startDate);
+        if (anilist.finishDate) variables.completedAt = toFuzzyDate(anilist.finishDate);
         const saved = (await anilistRequest(SAVE_MUTATION, variables, anilistToken)).SaveMediaListEntry;
-        return { ...rewatchFlags(anilist), from: anilist.from, to: saved.progress, status: saved.status, change: true };
+        return {
+          ...rewatchFlags(anilist),
+          from: anilist.from,
+          to: saved.progress,
+          status: saved.status,
+          startDate: keptDate(anilist.startDate, fromFuzzyDate(saved.startedAt)),
+          finishDate: keptDate(anilist.finishDate, fromFuzzyDate(saved.completedAt)),
+          change: true,
+        };
       })
       : { from: anilist.from, to: anilist.to, status: anilist.status, change: false };
   }
@@ -660,12 +747,22 @@ export async function markEpisodeWatched({ anilistId, episode }) {
         const body = new URLSearchParams({ num_watched_episodes: String(mal.to), status: mal.nextStatus });
         if (mal.rewatchingAfter !== mal.rewatching) body.set('is_rewatching', String(mal.rewatchingAfter));
         if (mal.rewatchCount) body.set('num_times_rewatched', String(mal.rewatchCount));
+        if (mal.startDate) body.set('start_date', mal.startDate);
+        if (mal.finishDate) body.set('finish_date', mal.finishDate);
         const saved = await malFetch(`/anime/${mal.malId}/my_list_status`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body,
         }, malToken);
-        return { ...rewatchFlags(mal), from: mal.from, to: saved.num_episodes_watched, status: saved.status, change: true };
+        return {
+          ...rewatchFlags(mal),
+          from: mal.from,
+          to: saved.num_episodes_watched,
+          status: saved.status,
+          startDate: keptDate(mal.startDate, saved.start_date),
+          finishDate: keptDate(mal.finishDate, saved.finish_date),
+          change: true,
+        };
       });
     }
   }
@@ -675,8 +772,9 @@ export async function markEpisodeWatched({ anilistId, episode }) {
 
 /* ── Fiches confirmées ───────────────────────────────────────────────────────
  *
- * Le passage automatique à l'épisode suivant ne marque un épisode que si la
- * fiche a été validée une fois à la main pour ce titre de page.
+ * Une fiche validée une fois à la main pour ce titre de page laisse le
+ * passage automatique à l'épisode suivant tout écrire, suite et revisionnage
+ * compris ; sans validation, il n'avance que la progression (`autoMarkBlocker`).
  */
 
 const CONFIRMED_KEY = 'listSyncConfirmed';

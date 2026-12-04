@@ -23,6 +23,9 @@
   // Déjà chargé dans cette page (script injecté deux fois) : on garde le premier.
   if (ns.animePlatform) return;
 
+  // Espace insécable de la typographie française, dans les notifications.
+  const NBSP = ' ';
+
   /** Une SPA peut mettre quelques secondes à afficher le titre. */
   const TITLE_ATTEMPTS = 15;
   const TITLE_INTERVAL_MS = 500;
@@ -50,19 +53,26 @@
 
   /** Résumé d'un marquage pour une notification : comptes mis à jour, déjà à jour, en échec. */
   function describeListResult(result) {
-    if (result.skipped === 'unconfirmed') {
-      return { type: 'info', text: `Épisode ${result.episode} non marqué : validez d’abord la fiche une fois avec le bouton de progression.` };
+    // Marquage automatique retenu sur une fiche jamais validée (autoMarkBlocker).
+    if (result.skipped === 'sequel') {
+      return { type: 'info', text: `Épisode ${result.pageEpisode} non marqué${NBSP}: c’est l’épisode ${result.episode} de «${NBSP}${result.media?.title}${NBSP}», une autre fiche. Le bouton de progression la valide une fois, ensuite tout se marque seul.` };
     }
-    if (result.error) return { type: 'error', text: `Épisode non marqué : ${result.error}` };
+    if (result.skipped === 'rewatch') {
+      return { type: 'info', text: `Épisode ${result.pageEpisode} non marqué${NBSP}: ${result.media?.title} est déjà terminé. Le bouton de progression lance le revisionnage, ensuite tout se marque seul.` };
+    }
+    if (result.error) return { type: 'error', text: `Épisode non marqué${NBSP}: ${result.error}` };
     const label = { anilist: 'AniList', mal: 'MyAnimeList' };
     const parts = Object.entries(result.results || {}).map(([service, r]) => {
-      if (r.error) return `${label[service]} : ${r.error}`;
-      if (r.rewatchStart) return `${label[service]} : revisionnage lancé, épisode ${r.to}`;
+      if (r.error) return `${label[service]}${NBSP}: ${r.error}`;
+      if (r.rewatchStart) return `${label[service]}${NBSP}: revisionnage lancé, épisode ${r.to}`;
       if (!r.change) return `${label[service]} déjà à ${r.to}`;
       return `${label[service]} ${r.from} → ${r.to}${r.rewatchEnd ? ', revisionnage terminé' : ''}`;
     });
     const failed = Object.values(result.results || {}).some((r) => r.error);
-    return { type: failed ? 'warning' : 'success', text: `${result.media?.title || 'Épisode'} : ${parts.join(', ')}` };
+    // Les dates posées sont celles du jour, les mêmes pour chaque compte : une seule mention.
+    const dated = Object.values(result.results || {}).find((r) => r.startDate || r.finishDate);
+    const dates = dated ? `. ${ns.utils.describeListDates(dated)}` : '';
+    return { type: failed ? 'warning' : 'success', text: `${result.media?.title || 'Épisode'}${NBSP}: ${parts.join(', ')}${dates}` };
   }
 
   async function start({ name, settingKey, getTitle, spa = false, getMalFallback = () => null, getEpisode, onEnabled }) {

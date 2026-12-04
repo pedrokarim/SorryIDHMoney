@@ -371,10 +371,11 @@ async function goToNextEpisode(sender) {
  * Progression des listes AniList et MyAnimeList (background/list-sync.js).
  *
  * La page d'épisode enregistre ici sa fiche et son numéro. En passant à
- * l'épisode suivant, l'épisode quitté est marqué vu, à condition que la
- * fiche ait été validée une fois à la main pour ce titre (bouton de la page)
- * et que l'option soit active. Le résultat attend la page suivante, qui
- * l'affiche en notification.
+ * l'épisode suivant, l'épisode quitté est marqué vu si l'option est active.
+ * Sur une fiche jamais validée à la main pour ce titre (bouton de la page),
+ * seule la progression de la fiche avance : une suite ou un revisionnage
+ * attend la validation (`autoMarkBlocker`). Le résultat attend la page
+ * suivante, qui l'affiche en notification.
  */
 const LIST_CONTEXT_KEY = (tabId) => `listsync:${tabId}`;
 const LIST_RESULT_KEY = (tabId) => `listsync-result:${tabId}`;
@@ -396,9 +397,8 @@ async function setListContext(message, sender) {
 async function autoMarkWatched(tabId, watched) {
   const { listSyncAutoNext } = await chrome.storage.sync.get({ listSyncAutoNext: true });
   if (!listSyncAutoNext) return;
-  const result = await isConfirmed(watched.pageTitle, watched.anilistId)
-    ? await markEpisodeWatched(watched)
-    : { skipped: 'unconfirmed', episode: watched.episode };
+  const unconfirmed = !(await isConfirmed(watched.pageTitle, watched.anilistId));
+  const result = await markEpisodeWatched(watched, { unconfirmed });
   await chrome.storage.session.set({ [LIST_RESULT_KEY(tabId)]: { result, at: Date.now() } });
   // La page suivante le lit en arrivant ; si elle est déjà chargée, on la prévient.
   broadcastToTab(tabId, { action: 'listSyncResult' });
