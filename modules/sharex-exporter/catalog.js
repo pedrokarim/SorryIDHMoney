@@ -18,6 +18,7 @@ export const SITES = [
   { id: "mushokutensei-manga", name: "Mushoku Tensei Manga Online", hosts: ["mushokutensei-manga.com", "*.mushokutensei-manga.com"] },
   { id: "cocomic", name: "Cocomic", hosts: ["cocomic.co", "www.cocomic.co"] },
   { id: "scan-read", name: "Scan Read", privateHosts: true },
+  { id: "gallery-read", name: "Gallery Read", privateHosts: true },
 ];
 
 /** Clé (chrome.storage.sync) de l'interrupteur d'un site. */
