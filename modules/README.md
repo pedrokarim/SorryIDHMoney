@@ -31,7 +31,7 @@ export default {
 
 L’interrupteur maître est rangé dans `chrome.storage.sync`, sous la clé `module.<id>`. L’hôte appelle `start(ctx)` si le module est actif et `stop()` sinon, à chaque chargement du service worker, à l’installation, au démarrage du navigateur et à chaque changement de l’interrupteur. Il ne fait pas la différence avec l’état précédent : `start` et `stop` doivent supporter d’être appelés plusieurs fois de suite. Les appels passent les uns après les autres, jamais en même temps.
 
-Chaque module réserve ses identifiants pour ne gêner personne : un préfixe pour ses content scripts enregistrés, une plage pour ses règles `declarativeNetRequest`. Le module « Vérification d’âge » (`age-gate/`) utilise la plage 9000 ; ShareX exporter, le préfixe `sxe-` et la plage 9200.
+Chaque module réserve ses identifiants pour ne gêner personne : un préfixe pour ses content scripts enregistrés, une plage pour ses règles `declarativeNetRequest`. Le module « Vérification d’âge » (`age-gate/`) utilise la plage 9000 ; ShareX exporter, le préfixe `sxe-` et la plage 9200 ; bilibili en français, le préfixe `btr-`.
 
 ## Réglages
 

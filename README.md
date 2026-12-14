@@ -165,6 +165,19 @@ installés, erreurs) quand l’onglet actif est sur X ; une pastille sur la pag
 option. Le fonctionnement site par site, la correspondance avec les projets d’origine et les
 limites connues sont dans [`age-gate/README.md`](age-gate/README.md).
 
+## bilibili en français
+
+bilibili.com n’a pas de réglage de langue. Le module « bilibili en français » (page Modules)
+traduit les libellés fixes de l’interface : en-tête, catégories de l’accueil, page vidéo et
+lecteur, réglages des danmaku, page de chaîne, fil des publications, recherche. Les compteurs et
+les dates passent au format français (« 22.4万 » devient « 224 k », « 3天前 » « il y a 3 j ») ;
+un réglage du module les laisse tels quels. Titres, pseudos, commentaires et danmaku restent en
+chinois.
+
+Sous Windows, bilibili affiche le texte latin en Arial et le chinois en Microsoft YaHei. Le module
+passe le latin en Segoe UI, dont YaHei reprend les lettres latines. bilibili TV (bilibili.tv), qui
+existe déjà en anglais, n’est pas concerné.
+
 ## Les pages de l’extension
 
 | Page | Contenu |
@@ -208,6 +221,7 @@ SorryIDHMoney/
 │   └── local/                 # Fichiers privés (ignoré par git)
 ├── pages/                     # Pages de l'extension, une par dossier (html, js, css)
 │   └── shared/                # base.css (système de design), ui.js (icônes), theme.js
+├── modules/                   # Modules activables à part : ShareX exporter, bilibili
 ├── age-gate/                  # Vérification d'âge (avec son propre README)
 │   └── spoofs/                # SDK des vérificateurs, remplacés par des règles DNR
 ├── docs/screenshots/          # Captures du README

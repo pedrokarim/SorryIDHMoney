@@ -6,5 +6,6 @@
  * un module.js ne fait rien à l'import, tout son travail passe par start().
  */
 import sharexExporter from "./sharex-exporter/module.js";
+import bilibiliTranslate from "./bilibili-translate/module.js";
 
-export const MODULES = [sharexExporter];
+export const MODULES = [sharexExporter, bilibiliTranslate];
