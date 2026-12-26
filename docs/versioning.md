@@ -6,10 +6,9 @@ les tags de l’extension commencent par `extension-v`.
 
 ## Choisir le numéro
 
-La version historique (`0.1`) correspond à `0.1.0`. La première bêta publiée
-est la `0.2.0`. Pendant la bêta, garder la majeure à zéro. GitHub Actions marque
-les versions `0.x.y` comme préversions. Reprendre le numéro suivi de « bêta »
-dans `version_name` pour l’affichage dans le navigateur.
+La version historique (`0.1`) correspond à `0.1.0`. La première version publiée
+est la `0.2.0`. Pendant la bêta, garder la majeure à zéro. GitHub Actions publie
+chaque version `0.x.y` comme dernière release du dépôt (badge « Latest »).
 
 Écrire les trois nombres dans `version`. Chaque nombre va de 0 à 65 535,
 sans zéro initial. La version doit augmenter à chaque publication.
