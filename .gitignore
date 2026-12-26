@@ -6,6 +6,12 @@
 # Skills tiers, installés en local depuis skills-lock.json
 # (npx skills experimental_install).
 /.agents/skills/
+/skills-lock.json
+
+# Archives de distribution et clés de signature locales.
+/dist/
+*.pem
+*.crx
 
 # Fichiers privés de cette installation (listes à importer dans les paramètres).
 /content/local/

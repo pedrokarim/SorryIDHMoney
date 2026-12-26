@@ -23,11 +23,16 @@ Extension Chrome MV3 pour enrichir les sites d'anime avec des boutons MAL/AniLis
 - `icons/platforms/` — Logos des plateformes (PNG, SVG, WebP, ICO)
 - `icons/brand/` — le logo (symbole, icône, versions horizontales) ; `fonts/` — Bricolage Grotesque
 
+## Versions de l’extension
+
+Consulter [la politique de versionnement](docs/versioning.md) avant de préparer
+une publication. Un changement ordinaire conserve la version du manifeste.
+
 ## Skills (Claude Code et Codex)
 
-Le dépôt ne versionne aucun skill. Les skills tiers du projet sont listés dans
-`skills-lock.json` et s'installent en local avec `npx skills experimental_install`,
-dans `.agents/skills/` (ignoré par git), où Codex les lit. Claude Code lit
+Les skills tiers et leur fichier `skills-lock.json` restent sur la machine.
+Si ce fichier existe, `npx skills experimental_install` installe les skills
+dans `.agents/skills/` (ignoré par Git), où Codex les lit. Claude Code lit
 `.claude/skills/` : `node tools/sync-skills.js` y pose un lien vers chacun (à
 relancer après une installation).
 

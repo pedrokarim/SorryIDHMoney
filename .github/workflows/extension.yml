@@ -1,0 +1,51 @@
+name: Extension Chromium
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'extension-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Créer et contrôler le ZIP
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            node tools/build-extension.mjs "$GITHUB_REF_NAME"
+          else
+            node tools/build-extension.mjs
+          fi
+          unzip -tq dist/*.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: extension
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: extension
+          path: dist
+      - name: Publier l’extension
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "SorryIDHMoney ${GITHUB_REF_NAME#extension-v}" --generate-notes

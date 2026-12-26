@@ -1,37 +1,52 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="icons/brand/lockup-horizontal-dark.svg">
-  <img src="icons/brand/lockup-horizontal.svg" alt="SorryIDHMoney" width="420">
-</picture>
+<img src="icons/brand/lockup-horizontal-dark.svg" alt="SorryIDHMoney" width="420">
 
 *« Euhh ! On a pas beaucoup d’argent ^^ »*
 
 </div>
 
-SorryIDHMoney est une extension pour Chrome, Brave et Edge (Manifest V3, sans dépendance ni
-étape de build). Elle relie les sites de streaming d’anime à MyAnimeList et AniList, ajoute au
-lecteur vidéo un bouton pour passer l’opening et l’enchaînement des épisodes, et règle quelques
-gênes sur YouTube, Twitch et les sites qui demandent une vérification d’âge.
+SorryIDHMoney relie les sites de streaming d’anime à MyAnimeList et AniList. L’extension
+ajoute des commandes au lecteur vidéo et permet aussi d’exporter des chapitres de manga
+vers ShareX Manager. Elle fonctionne sur Chrome, Brave et Edge (Manifest V3).
 
 ## Installation
 
-L’extension n’est pas sur le Chrome Web Store : elle se charge en mode développeur.
+1. Téléchargez le fichier `SorryIDHMoney-X.Y.Z.zip` depuis les
+   [versions de l’extension](https://github.com/pedrokarim/SorryIDHMoney/releases)
+   et décompressez-le dans un dossier que vous conserverez. Si aucune version n’est
+   encore publiée, utilisez Git comme indiqué ci-dessous.
+2. Ouvrez `chrome://extensions`, `brave://extensions` ou `edge://extensions` et activez
+   le mode développeur.
+3. Cliquez sur « Charger l’extension non empaquetée ». Sélectionnez le dossier qui
+   contient `manifest.json`.
+
+Pour mettre à jour l’extension, remplacez les fichiers dans le même dossier et cliquez
+sur « Recharger » dans le navigateur.
+
+### Installation avec Git
 
 ```bash
 git clone https://github.com/pedrokarim/SorryIDHMoney.git
 cd SorryIDHMoney
 ```
 
-Puis, dans `chrome://extensions` (ou `brave://extensions`, `edge://extensions`) : activer le
-mode développeur, cliquer sur « Charger l’extension non empaquetée » et choisir le dossier du
-dépôt.
-
-Après un `git pull`, recharger l’extension : Chrome ne prend pas les nouvelles permissions à
-chaud.
+Reprenez à l’étape 2 avec le dossier du dépôt. Après un `git pull`, rechargez
+l’extension et actualisez les onglets concernés.
 
 Le dossier `content/local/` est ignoré par git : on y garde ses fichiers privés, comme la
 liste de tags à importer dans les paramètres (section « Avancé »).
+
+## Exporter des chapitres
+
+Dans « Modules », activez « ShareX exporter » pour les sites voulus. Ouvrez un chapitre
+sur Comix ou MangaDex et cliquez sur « Exporter ». Déposez le fichier `.sxm.zip` dans
+la bibliothèque de Scan Studio.
+
+Sur la fiche d’une série MangaDex, cliquez sur « Choisir les chapitres », puis choisissez
+une langue. Décochez les chapitres à exclure. Si plusieurs équipes ont traduit le même
+chapitre, choisissez la version à garder. Le navigateur télécharge un fichier par chapitre
+et peut demander l’autorisation de télécharger plusieurs fichiers.
 
 ## D’une base à l’autre : MyAnimeList, AniList, Nautiljon
 
@@ -229,7 +244,7 @@ SorryIDHMoney/
 ├── icons/
 │   ├── brand/                 # Logo : symbole, icône, versions horizontales (SVG)
 │   └── platforms/             # Logos des plateformes (PNG, SVG, WebP, ICO)
-└── tools/                     # Synchro des skills (Node, sans dépendance)
+└── tools/                     # Création du ZIP et synchronisation des skills
 ```
 
 Permissions demandées : `storage`, `unlimitedStorage`, `identity` (fenêtre de connexion à
@@ -238,6 +253,11 @@ AniList et MyAnimeList), `activeTab`, `scripting`,
 vérification d’âge ne s’appliqueraient pas sur tous les sites qui intègrent un vérificateur.
 
 ## Développement
+
+Pour créer l’archive du dernier commit, lancez `node tools/build-extension.mjs`
+avec Node.js 22 ou plus récent et Git. Le ZIP se trouve dans `dist/`.
+La [politique de versionnement](docs/versioning.md) décrit le choix du numéro
+et la publication sur GitHub.
 
 Le navigateur charge le code tel quel. Après une modification, recharger l’extension depuis
 `chrome://extensions`.
