@@ -8,8 +8,10 @@ const cwd = fileURLToPath(new URL('../', import.meta.url));
 const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trimEnd();
 const commit = git('rev-parse', 'HEAD');
 const manifest = JSON.parse(git('show', commit + ':manifest.json'));
-// Le manifeste historique utilise deux nombres. Chromium complète la partie absente par zéro.
-const version = manifest.version === '0.1' ? '0.1.0' : manifest.version;
+const version = manifest.version;
+if (version.startsWith('0.') && manifest.version_name !== version + ' bêta') {
+  throw new Error('Le nom de la bêta doit reprendre la version du manifeste.');
+}
 const parts = version.split('.');
 if (parts.length !== 3 || parts.every((n) => n === '0') ||
     parts.some((n) => !/^(0|[1-9]\d{0,4})$/.test(n) || Number(n) > 65535)) {

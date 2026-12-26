@@ -47,5 +47,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          version="${GITHUB_REF_NAME#extension-v}"
+          title="SorryIDHMoney $version"
+          flags=()
+          if [[ "$version" == 0.* ]]; then
+            flags+=(--prerelease)
+            title+=" (bêta)"
+          fi
           gh release create "$GITHUB_REF_NAME" dist/*.zip --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --title "SorryIDHMoney ${GITHUB_REF_NAME#extension-v}" --generate-notes
+            --verify-tag --title "$title" "${flags[@]}" --generate-notes

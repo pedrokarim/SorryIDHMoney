@@ -6,15 +6,19 @@ les tags de l’extension commencent par `extension-v`.
 
 ## Choisir le numéro
 
-La version historique (`0.1`) correspond à `0.1.0`. Dès le prochain changement,
-écrire les trois nombres dans le manifeste. Chaque nombre va de 0 à 65 535,
+La version historique (`0.1`) correspond à `0.1.0`. La première bêta publiée
+est la `0.2.0`. Pendant la bêta, garder la majeure à zéro. GitHub Actions marque
+les versions `0.x.y` comme préversions. Reprendre le numéro suivi de « bêta »
+dans `version_name` pour l’affichage dans le navigateur.
+
+Écrire les trois nombres dans `version`. Chaque nombre va de 0 à 65 535,
 sans zéro initial. La version doit augmenter à chaque publication.
 
 | Changement | Exemple |
 | --- | --- |
 | Correction sans nouvelle fonction | De `0.1.0` à `0.1.1` |
 | Ajout compatible, comme un nouveau site | De `0.1.1` à `0.2.0` |
-| Rupture de compatibilité, par exemple un format de réglages incompatible | De `0.2.0` à `1.0.0` |
+| Rupture de compatibilité pendant la bêta, à signaler dans les notes | De `0.2.0` à `0.3.0` |
 
 Un commit ordinaire conserve le numéro actuel. Changer la version au moment
 de préparer une publication et expliquer les nouvelles permissions éventuelles.
