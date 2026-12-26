@@ -13,7 +13,7 @@
   if (!site || ns.sharexExporterUi) return;
   ns.sharexExporterUi = true;
 
-  const { BRAND, brandSymbolSvg } = ns.brand;
+  const { BRAND, BRAND_SYMBOL_PATH, createStyle } = ns.brand;
   const TAG = `[ShareX exporter · ${site.name}]`;
   const MODULE_ID = "sharex-exporter";
   const FORMAT = "sharex-manager/chapter-export";
@@ -47,8 +47,7 @@
 
   // ─── Lecture du chapitre ─────────────────────────────────────────
 
-  function makeContext() {
-    const url = new URL(location.href);
+  function makeContext(url) {
     return {
       document,
       url,
@@ -81,8 +80,13 @@
   };
 
   /** La fiche rendue par le site, vérifiée et nettoyée. */
-  async function readChapter() {
-    const info = await site.extract(makeContext());
+  async function readChapter(report, signal, url, entry) {
+    const info = await site.extract({
+      ...makeContext(url),
+      entry,
+      signal,
+      onProgress: (text) => report({ state: "busy", text, cancellable: true }),
+    });
     const pages = (info?.pages ?? []).map((page) => absoluteHttp(typeof page === "string" ? page : page?.url)).filter(Boolean);
     const unique = [...new Set(pages)];
     if (unique.length === 0) throw new Error("Aucune page trouvée dans ce chapitre.");
@@ -94,7 +98,7 @@
       language: optionalText(info.language, 12),
       credit: optionalText(info.credit, 200),
       coverUrl: info.coverUrl ? absoluteHttp(info.coverUrl) : null,
-      referer: (info.referer && absoluteHttp(info.referer)) || location.href,
+      referer: info.noReferrer ? null : (info.referer && absoluteHttp(info.referer)) || url.href,
       pages: unique,
     };
   }
@@ -130,9 +134,11 @@
     setTimeout(() => URL.revokeObjectURL(href), 60_000);
   }
 
-  async function runExport(report, signal) {
-    report({ state: "busy", text: "Lecture du chapitre…" });
-    const chapter = await readChapter();
+  async function runExport(report, signal, entry) {
+    const url = entry?.url ?? new URL(location.href);
+    signal.throwIfAborted();
+    report({ state: "busy", text: "Lecture du chapitre…", cancellable: true });
+    const chapter = await readChapter(report, signal, url, entry);
     log("Chapitre lu :", chapter.series, chapter.chapterNumber, `${chapter.pages.length} pages`);
 
     const digits = Math.max(3, String(chapter.pages.length).length);
@@ -152,9 +158,10 @@
       if (wait > 0 && i < chapter.pages.length - 1) await sleep(wait);
     }
 
+    signal.throwIfAborted();
     let cover;
     if (chapter.coverUrl) {
-      report({ state: "busy", text: "Couverture…", progress: 1 });
+      report({ state: "busy", text: "Couverture…", progress: 1, cancellable: true });
       try {
         const image = await downloadImage(chapter.coverUrl, chapter.referer);
         cover = { name: `cover.${image.extension}`, bytes: image.bytes };
@@ -163,12 +170,13 @@
       }
     }
 
+    signal.throwIfAborted();
     const manifest = {
       format: FORMAT,
       version: FORMAT_VERSION,
       exportedAt: new Date().toISOString(),
       exporter: { name: "SorryIDHMoney", version: chrome.runtime.getManifest().version, module: MODULE_ID },
-      source: { id: site.id, name: site.name, url: location.href },
+      source: { id: site.id, name: site.name, url: url.href },
       series: chapter.series,
       chapterNumber: chapter.chapterNumber,
       chapterTitle: chapter.chapterTitle,
@@ -181,7 +189,9 @@
     report({ state: "busy", text: "Création du fichier…", progress: 1 });
     const entries = [{ name: "sharex-export.json", bytes: new TextEncoder().encode(JSON.stringify(manifest, null, 2)) }, ...files];
     if (cover) entries.push(cover);
-    const fileName = `${exporter.safeFileName(`${chapter.series ?? site.name} - Chapitre ${chapter.chapterNumber ?? "1"}`)}.sxm.zip`;
+    const suffix = entry ? `${entry.label} [${entry.language}]` : `Chapitre ${chapter.chapterNumber ?? "1"}`;
+    const series = (chapter.series ?? site.name).slice(0, Math.max(1, 117 - suffix.length));
+    const fileName = exporter.safeFileName(series + " - " + suffix) + ".sxm.zip";
     saveBlob(exporter.buildZip(entries), fileName);
     return { pages: files.length, fileName };
   }
@@ -194,6 +204,7 @@
     position: fixed; right: 16px; bottom: 16px; z-index: 2147483645;
     box-sizing: border-box; display: flex; flex-direction: column; gap: 10px;
     width: min(320px, calc(100vw - 32px)); padding: 12px; border-radius: ${BRAND.radius};
+    max-height: calc(100dvh - 32px); overflow: auto;
     background: ${BRAND.surface}; color: ${BRAND.text}; border: 1px solid ${BRAND.border};
     box-shadow: ${BRAND.shadow}; font: 13px/1.4 ${BRAND.font};
   }
@@ -206,6 +217,16 @@
   .detail { color: ${BRAND.muted}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .detail.wrap { white-space: normal; overflow-wrap: anywhere; }
   .actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .box:has(.picker:not([hidden])) { width: min(390px, calc(100vw - 32px)); }
+  .picker, .choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-height: 0; }
+  .choices { max-height: 42dvh; overflow: auto; overscroll-behavior: contain; }
+  .picker label { display: flex; align-items: center; gap: 6px; cursor: pointer; overflow-wrap: anywhere; }
+  .picker input { accent-color: ${BRAND.gold}; flex-shrink: 0; }
+  .picker select { width: 100%; min-width: 0; background: ${BRAND.surface2}; color: ${BRAND.text}; font: inherit;
+    border: 1px solid ${BRAND.borderStrongHover}; border-radius: 6px; padding: 6px; }
+  .choice { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 6px; align-items: center; padding: 4px 0; }
+  .choice span { color: ${BRAND.textSoft}; overflow-wrap: anywhere; }
+  button:disabled { opacity: .6; cursor: default; }
   button {
     flex: none; cursor: pointer; border: 0; border-radius: 8px; padding: 7px 12px;
     font: 600 13px/1.2 ${BRAND.font}; background: ${BRAND.gold}; color: ${BRAND.onGold};
@@ -213,7 +234,7 @@
   button:hover { background: ${BRAND.goldHover}; }
   button.ghost { background: transparent; color: ${BRAND.textSoft}; border: 1px solid ${BRAND.borderStrong}; }
   button.ghost:hover { border-color: ${BRAND.borderStrongHover}; }
-  button.close { display: flex; padding: 5px; margin: -3px -3px 0 0; border-color: transparent; }
+  button.close { padding: 2px 5px; font-size: 18px; line-height: 1.4; border-color: transparent; }
   button:focus-visible { outline: 2px solid ${BRAND.gold}; outline-offset: 2px; }
   .bar { height: 4px; border-radius: 2px; background: ${BRAND.surface3}; overflow: hidden; }
   .bar > span { display: block; height: 100%; width: 0; background: ${BRAND.gold}; transition: width .2s; }
@@ -224,30 +245,47 @@
   let parts = null;
   let controller = null;
 
+  function element(tag, className = "", text = "") {
+    const node = document.createElement(tag);
+    node.className = className;
+    node.textContent = text;
+    if (tag === "button") node.type = "button";
+    return node;
+  }
+
   function buildUi() {
     host = document.createElement("div");
     host.id = "sorryidhmoney-sharex-exporter";
     const root = host.attachShadow({ mode: "closed" });
-    const style = document.createElement("style");
-    style.textContent = STYLE;
+    const style = createStyle(STYLE);
     const box = document.createElement("div");
     box.className = "box";
-    box.innerHTML = `
-      <div class="head">
-        <span class="mark">${brandSymbolSvg(18)}</span>
-        <div class="lines">
-          <span class="title"></span>
-          <span class="detail" hidden></span>
-        </div>
-        <button type="button" class="ghost close" title="Masquer" aria-label="Masquer"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
-      </div>
-      <div class="bar" hidden><span></span></div>
-      <div class="actions">
-        <button type="button" class="ghost cancel" hidden>Annuler</button>
-        <button type="button" class="main">Exporter</button>
-      </div>`;
+    const head = element("div", "head");
+    const mark = element("span", "mark");
+    const symbol = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    symbol.setAttribute("viewBox", "0 0 256 256");
+    symbol.setAttribute("width", "18");
+    symbol.setAttribute("height", "18");
+    symbol.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(symbol.namespaceURI, "path");
+    path.setAttribute("d", BRAND_SYMBOL_PATH);
+    path.setAttribute("fill", BRAND.gold);
+    symbol.append(path);
+    mark.append(symbol);
+    const lines = element("div", "lines");
+    lines.append(element("span", "title"), element("span", "detail"));
+    const close = element("button", "ghost close", "×");
+    close.title = "Masquer";
+    close.setAttribute("aria-label", close.title);
+    head.append(mark, lines, close);
+    const bar = element("div", "bar");
+    bar.append(element("span"));
+    const actions = element("div", "actions");
+    actions.append(element("button", "ghost cancel", "Annuler"), element("button", "main", "Exporter"));
+    box.append(head, bar, element("div", "picker"), actions);
     root.append(style, box);
     parts = {
+      picker: box.querySelector(".picker"),
       title: box.querySelector(".title"),
       detail: box.querySelector(".detail"),
       actions: box.querySelector(".actions"),
@@ -283,6 +321,8 @@
     parts.detail.title = detail ?? "";
     parts.detail.className = `detail${wrap ? " wrap" : ""}`;
     parts.main.hidden = state === "busy";
+    parts.picker.hidden = state !== "choose";
+    parts.main.disabled = false;
     parts.main.textContent = action ?? "Exporter";
     parts.cancel.hidden = !(state === "busy" && cancellable);
     parts.actions.hidden = parts.main.hidden && parts.cancel.hidden;
@@ -291,12 +331,118 @@
     parts.fill.style.width = `${Math.round((progress ?? 0) * 100)}%`;
   }
 
-  const idle = () => render({ state: "idle", title: "Exporter vers ShareX Manager", detail: `Chapitre ${site.name}, en .sxm.zip` });
+  let listUrl = null;
+  let picker = null;
+
+  function createPicker(entries) {
+    if (!entries.length) throw new Error("Aucun chapitre téléchargeable sur cette fiche.");
+    const { picker: panel, main } = parts;
+    const language = element("select");
+    language.setAttribute("aria-label", "Langue des chapitres");
+    language.add(new Option("Choisir une langue", ""));
+    const toggle = element("label");
+    const all = element("input");
+    all.type = "checkbox";
+    toggle.append(all, "Tout sélectionner");
+    const choices = element("div", "choices");
+    panel.replaceChildren(language, toggle, choices);
+    const languages = new Map();
+    for (const entry of entries) {
+      if (!languages.has(entry.language)) languages.set(entry.language, new Map());
+      const chapters = languages.get(entry.language);
+      if (!chapters.has(entry.key)) chapters.set(entry.key, []);
+      chapters.get(entry.key).push(entry);
+    }
+    const names = new Intl.DisplayNames("fr", { type: "language" });
+    for (const [code, chapters] of languages) {
+      let name = code;
+      try {
+        name = names.of(code) ?? code;
+      } catch {
+        // Certains codes de MangaDex ne sont pas des balises de langue reconnues.
+      }
+      language.add(new Option(`${name} (${code}) · ${chapters.size}`, code));
+    }
+    const rows = [];
+    function update() {
+      const count = rows.filter((row) => row.check.checked).length;
+      all.parentElement.hidden = !rows.length;
+      all.checked = count === rows.length;
+      all.indeterminate = count > 0 && count < rows.length;
+      main.disabled = !count;
+      main.textContent = count ? `Exporter ${count} chapitre${count > 1 ? "s" : ""}` : "Exporter";
+    }
+    language.addEventListener("change", () => {
+      choices.replaceChildren();
+      rows.length = 0;
+      for (const versions of languages.get(language.value)?.values() ?? []) {
+        versions.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        const row = element("div", "choice");
+        const label = document.createElement("label");
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.checked = true;
+        label.append(check, versions[0].label);
+        const team = document.createElement(versions.length > 1 ? "select" : "span");
+        if (versions.length > 1) {
+          team.setAttribute("aria-label", "Version du chapitre " + versions[0].label);
+          for (const item of versions) team.add(new Option(item.version + " · " + (item.date ?? "").slice(0, 10)));
+          team.title = team.value;
+          team.onchange = () => { team.title = team.value; };
+        } else {
+          team.textContent = versions[0].version;
+        }
+        row.append(label, team);
+        choices.append(row);
+        rows.push({ check, entry: () => versions[team.selectedIndex ?? 0] });
+      }
+      choices.scrollTop = 0;
+    });
+    all.addEventListener("change", () => {
+      for (const row of rows) row.check.checked = all.checked;
+    });
+    panel.onchange = update;
+    return {
+      selected: () => rows.filter((row) => row.check.checked),
+      show(detail = "Un fichier .sxm.zip par chapitre. Autorisez les téléchargements multiples si le navigateur le demande.") {
+        render({ state: "choose", title: "Chapitres " + site.name, detail, wrap: true });
+        update();
+      },
+    };
+  }
+
+  async function runBatch(signal) {
+    if (!picker) {
+      render({ state: "busy", text: "Lecture de la liste…", cancellable: true });
+      const entries = await site.listChapters(listUrl, signal);
+      signal.throwIfAborted();
+      picker = createPicker(entries);
+      picker.show();
+      return;
+    }
+    const rows = picker.selected();
+    let completed = 0;
+    for (const row of rows) {
+      const entry = row.entry();
+      const detail = `${completed + 1} / ${rows.length} · ${entry.label} [${entry.language}]`;
+      try {
+        await runExport((state) => render({ ...state, detail }), signal, entry);
+      } catch (error) {
+        const reason = signal.aborted ? "Export annulé." : entry.label + " – " + error.message;
+        picker.show(`${reason} ${completed} sur ${rows.length} envoyés au navigateur. Les chapitres restants sont cochés.`);
+        return;
+      }
+      row.check.checked = false;
+      completed++;
+    }
+    picker.show(`${completed} téléchargement${completed > 1 ? "s" : ""} lancé${completed > 1 ? "s" : ""}. Vérifiez les fichiers dans le navigateur.`);
+  }
 
   async function start() {
     if (controller) return;
     controller = new AbortController();
     try {
+      if (listUrl) return await runBatch(controller.signal);
       const { pages, fileName } = await runExport(render, controller.signal);
       render({ state: "done", title: `${pages} pages exportées`, detail: fileName, action: "Exporter à nouveau" });
     } catch (error) {
@@ -311,6 +457,7 @@
       });
     } finally {
       controller = null;
+      refresh();
     }
   }
 
@@ -320,15 +467,18 @@
   let dismissedFor = null;
 
   function refresh() {
-    if (location.href === lastHref) return;
+    if (location.href === lastHref || controller) return;
     lastHref = location.href;
+    picker = null;
+    const url = new URL(lastHref);
+    listUrl = site.isChapterList?.(url) ? url : null;
     let chapter = false;
     try {
-      chapter = site.isChapter(new URL(location.href)) === true;
+      chapter = site.isChapter(url) === true;
     } catch (error) {
       console.error(TAG, error);
     }
-    if (!chapter || dismissedFor === location.href) {
+    if ((!chapter && !listUrl) || dismissedFor === location.href) {
       if (host && !controller) {
         host.remove();
         host = null;
@@ -336,7 +486,9 @@
       return;
     }
     if (!host) buildUi();
-    if (!controller) idle();
+    render({ state: "idle", title: "Exporter vers ShareX Manager",
+      detail: listUrl ? "Chapitres " + site.name : `Chapitre ${site.name}, en .sxm.zip`,
+      action: listUrl ? "Choisir les chapitres" : "Exporter" });
   }
 
   refresh();

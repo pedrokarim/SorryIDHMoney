@@ -17,6 +17,7 @@ export const SITES = [
   { id: "lelscans", name: "Lelscans", hosts: ["lelscans.net", "www.lelscans.net"] },
   { id: "mushokutensei-manga", name: "Mushoku Tensei Manga Online", hosts: ["mushokutensei-manga.com", "*.mushokutensei-manga.com"] },
   { id: "cocomic", name: "Cocomic", hosts: ["cocomic.co", "www.cocomic.co"] },
+  { id: "comix", name: "Comix", hosts: ["comix.li", "www.comix.li"] },
   { id: "scan-read", name: "Scan Read", privateHosts: true },
   { id: "gallery-read", name: "Gallery Read", privateHosts: true },
 ];
